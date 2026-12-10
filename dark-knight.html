@@ -1,285 +1,724 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dark-Knight</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live Satellite Tracker — 3D Globe</title>
+<style>
+  :root {
+    --bg: #0a0a12;
+    --panel: rgba(10, 15, 25, 0.92);
+    --accent: #4fc3f7;
+    --text: #e0e0e0;
+    --border: rgba(79, 195, 247, 0.3);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #000;
+    color: var(--text);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    overflow: hidden;
+    height: 100vh;
+  }
+  #canvas-container { position: fixed; inset: 0; }
+  canvas { display: block; width: 100%; height: 100%; }
 
-  <script src="https://unpkg.com/three"></script>
-  <script src="https://unpkg.com/satellite.js/dist/satellite.min.js"></script>
-  <script src="https://unpkg.com/globe.gl"></script>
+  .panel {
+    position: fixed;
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 13px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    z-index: 10;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  }
+  #controls {
+    top: 16px; left: 70px;
+    width: 280px;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+  }
+  #controls.hidden {
+    transform: translateX(-120%);
+    opacity: 0;
+    pointer-events: none;
+  }
+  #toggle-controls {
+    position: fixed;
+    top: 16px;
+    left: 16px;
+    z-index: 20;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50%;
+    background: rgba(10, 15, 25, 0.9);
+    border: 1px solid var(--border);
+    color: var(--accent);
+    font-size: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+  }
+  #info {
+    top: 16px; right: 16px;
+    width: 320px;
+    display: none;
+    transition: transform 0.25s ease;
+  }
+  #info.visible { display: block; }
+  #info.hidden-mobile { transform: translateX(120%); }
 
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #05070b;
-      color: #e8e6e0;
-      overflow: hidden;
-    }
-    #globeViz {
-      width: 100vw;
-      height: 100vh;
-    }
-    #sidebar {
-      position: absolute;
-      top: 18px;
-      left: 18px;
-      width: 260px;
-      background: rgba(8, 12, 18, 0.92);
-      border: 1px solid rgba(99, 199, 226, 0.3);
-      border-radius: 12px;
-      padding: 16px;
-      z-index: 1000;
-      backdrop-filter: blur(8px);
-      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
-    }
-    .art {
-      text-align: center;
-      font-family: ui-monospace, Consolas, monospace;
-      font-size: 11px;
-      line-height: 1.15;
-      color: #63c7e2;
-      margin-bottom: 8px;
-      user-select: none;
-    }
-    h2 {
-      color: #ffd84d;
-      text-align: center;
-      font-size: 20px;
-      margin-bottom: 4px;
-      letter-spacing: 0.04em;
-    }
-    .sub {
-      text-align: center;
-      font-size: 12px;
-      color: #8aa0ad;
-      margin-bottom: 14px;
-    }
-    .group-toggle {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin: 6px 0;
+  /* Mobile-friendly */
+  @media (max-width: 768px) {
+    #controls {
+      top: auto;
+      bottom: 70px;
+      left: 8px;
+      right: 8px;
+      width: auto;
+      max-height: 50vh;
       font-size: 14px;
     }
-    .group-toggle input { accent-color: #63c7e2; }
-    .count {
-      margin-left: auto;
-      font-size: 11px;
-      color: #6a7a85;
+    #controls.hidden {
+      transform: translateY(120%);
     }
-    #status {
-      position: absolute;
+    #info {
+      top: auto;
+      bottom: 70px;
+      left: 8px;
+      right: 8px;
+      width: auto;
+      max-height: 55vh;
+    }
+    #stats {
+      bottom: 8px;
+      left: 8px;
+      right: 8px;
+      transform: none;
+      font-size: 11px;
+      padding: 6px 12px;
+    }
+    #toggle-controls {
+      top: auto;
       bottom: 16px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(5,7,11,0.9);
-      padding: 7px 16px;
-      border-radius: 20px;
-      font-size: 12px;
-      color: #a4b2be;
-      border: 1px solid rgba(99,199,226,0.2);
-      z-index: 1000;
+      left: 16px;
     }
-    .note {
-      font-size: 11px;
-      color: #6a7a85;
-      margin-top: 12px;
-      line-height: 1.4;
+    button, input[type="text"] {
+      padding: 10px 12px;
+      font-size: 15px;
+      min-height: 44px;
     }
-  </style>
+    h1 { font-size: 16px; }
+    h2 { font-size: 15px; }
+    label { font-size: 14px; margin: 6px 0; }
+    .detail-row { font-size: 14px; }
+  }
+  @media (max-width: 480px) {
+    #controls, #info {
+      max-height: 45vh;
+      padding: 12px;
+    }
+  }
+  #stats {
+    bottom: 16px; left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    padding: 8px 20px;
+    font-size: 12px;
+    color: #aaa;
+  }
+  h1 { font-size: 18px; margin-bottom: 8px; color: var(--accent); }
+  h2 { font-size: 14px; margin: 12px 0 6px; color: #81d4fa; }
+  label { display: flex; align-items: center; gap: 8px; margin: 4px 0; cursor: pointer; }
+  input[type="checkbox"] { accent-color: var(--accent); }
+  button, select, input[type="text"] {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    margin: 4px 0;
+    width: 100%;
+  }
+  button { cursor: pointer; transition: background 0.15s; }
+  button:hover { background: rgba(79,195,247,0.2); }
+  button.primary { background: #0288d1; border-color: #0288d1; }
+  button.primary:hover { background: #039be5; }
+  .sat-name { font-size: 16px; font-weight: 600; color: #fff; margin-bottom: 4px; }
+  .sat-meta { color: #aaa; font-size: 12px; margin-bottom: 10px; }
+  .detail-row { display: flex; justify-content: space-between; margin: 3px 0; padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+  .detail-row span:first-child { color: #90caf9; }
+  #search { margin-bottom: 8px; }
+  #loading {
+    position: fixed; inset: 0; background: #000; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; z-index: 100; transition: opacity 0.4s;
+  }
+  #loading.hidden { opacity: 0; pointer-events: none; }
+  .spinner {
+    width: 48px; height: 48px; border: 3px solid rgba(79,195,247,0.2);
+    border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+  #time-display { font-variant-numeric: tabular-nums; margin: 8px 0; color: #b0bec5; }
+</style>
 </head>
 <body>
-  <div id="globeViz"></div>
+<div id="loading">
+  <div class="spinner"></div>
+  <p style="margin-top:16px; color:#4fc3f7;">Loading orbital data & globe…</p>
+  <p id="load-status" style="margin-top:8px; font-size:12px; color:#888;">Fetching stations…</p>
+</div>
 
-  <div id="sidebar">
-    <div class="art" aria-hidden="true">
-      &nbsp;&nbsp;✦&nbsp;&nbsp;&nbsp;✦<br>
-      &nbsp;&nbsp;&nbsp;⚔<br>
-      &nbsp;&nbsp;/|&nbsp;&nbsp;|&nbsp;\<br>
-      &nbsp;/_|___|_\<br>
-      &nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;|
-    </div>
-    <h2>Dark-Knight</h2>
-    <div class="sub">3D live satellites</div>
-    <div id="toggles"></div>
-    <div class="note">
-      Drag to spin the globe. Scroll to zoom.<br>
-      Satellites update from public TLE data.
-    </div>
+<div id="toggle-controls" title="Toggle Tracker Panel">☰</div>
+
+<div id="canvas-container"></div>
+
+<div id="controls" class="panel">
+  <h1>Live Satellite Tracker</h1>
+  <div id="time-display">UTC: —</div>
+  <div style="display:flex; gap:6px; margin-bottom:8px;">
+    <button id="btn-pause">Pause</button>
+    <button id="btn-1x">1×</button>
+    <button id="btn-10x">10×</button>
+    <button id="btn-60x">60×</button>
+    <button id="btn-600x">600×</button>
   </div>
+  <input type="text" id="search" placeholder="Search name or NORAD ID…" />
+  <h2>Constellations / Groups</h2>
+  <div id="group-toggles"></div>
+  <button id="btn-load-starlink" class="primary" style="margin-top:10px;">Load Starlink (~11k)</button>
+  <button id="btn-load-active" style="margin-top:4px;">Load All Active (heavy)</button>
+  <p style="margin-top:12px; font-size:11px; color:#666; line-height:1.4;">
+    Positions computed in-browser with SGP4 from CelesTrak GP data (via GitHub mirror). Approximate only — not for navigation or collision avoidance.
+  </p>
+</div>
 
-  <div id="status">Loading…</div>
+<div id="info" class="panel">
+  <div class="sat-name" id="sat-name">—</div>
+  <div class="sat-meta" id="sat-meta">—</div>
+  <div id="sat-details"></div>
+  <button id="btn-follow" style="margin-top:10px;">Follow Camera</button>
+  <button id="btn-orbit" style="margin-top:4px;">Toggle Orbit Path</button>
+  <button id="btn-close-info" style="margin-top:4px;">Close</button>
+</div>
 
-  <script>
-    // -------------------------------------------------------
-    // Globe
-    // -------------------------------------------------------
-    const world = Globe()
-      (document.getElementById('globeViz'))
-      .globeImageUrl('//unpkg.com/three-globe/example/img/earth-blue-marble.jpg')
-      .bumpImageUrl('//unpkg.com/three-globe/example/img/earth-topology.png')
-      .backgroundImageUrl('//unpkg.com/three-globe/example/img/night-sky.png')
-      .showAtmosphere(true)
-      .atmosphereColor('#63c7e2')
-      .atmosphereAltitude(0.15)
-      .pointsData([])
-      .pointLat('lat')
-      .pointLng('lon')
-      .pointAltitude('alt')
-      .pointRadius(0.25)
-      .pointColor('color')
-      .pointLabel(d => `
-        <div style="color:#ffd84d;font-weight:600;margin-bottom:4px">${d.name}</div>
-        <div>NORAD: ${d.id}</div>
-        <div>Alt: ${Math.round(d.alt * 6371)} km</div>
-      `);
+<div id="stats" class="panel">
+  <span id="sat-count">0 satellites</span> · <span id="fps">— fps</span>
+</div>
 
-    // pull the camera back a bit so you can see the whole Earth
-    setTimeout(() => world.pointOfView({ altitude: 2.8 }), 100);
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+    "satellite.js": "https://cdn.jsdelivr.net/npm/satellite.js@7.2.0/dist/index.js"
+  }
+}
+</script>
 
-    // -------------------------------------------------------
-    // Groups
-    // -------------------------------------------------------
-    const groups = {
-      stations: { name: 'Stations', color: '#ce93d8', visible: true },
-      starlink: { name: 'Starlink', color: '#4fc3f7', visible: true },
-      'gps-ops': { name: 'GPS', color: '#81c784', visible: true },
-      weather: { name: 'Weather', color: '#ffb74d', visible: true }
-    };
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import * as satellite from 'satellite.js';
 
-    const satData = {};   // group → [{satrec, name, id}]
-    const EARTH_RADIUS_KM = 6371;
+const EARTH_RADIUS_KM = 6371;
+const EARTH_RADIUS = 100; // visual units
+const SCALE = EARTH_RADIUS / EARTH_RADIUS_KM;
 
-    // Fallback TLEs so something always shows even if the mirror is slow
-    const FALLBACK = {
-      stations: [
-        { OBJECT_NAME: 'ISS (ZARYA)', NORAD_CAT_ID: 25544, TLE_LINE1: '1 25544U 98067A   26343.51805185  .00016717  00000-0  30227-3 0  9997', TLE_LINE2: '2 25544  51.6393 152.3604 0007263 111.8003 248.3759 15.49805124598937' }
-      ]
-    };
+// Groups to load by default (not too heavy)
+const DEFAULT_GROUPS = [
+  { id: 'stations', label: 'Space Stations', color: 0xff4444 },
+  { id: 'visual', label: '100 Brightest', color: 0xffee58 },
+  { id: 'gps-ops', label: 'GPS', color: 0x66bb6a },
+  { id: 'galileo', label: 'Galileo', color: 0x42a5f5 },
+  { id: 'glo-ops', label: 'GLONASS', color: 0xab47bc },
+  { id: 'beidou', label: 'BeiDou', color: 0xff7043 },
+  { id: 'weather', label: 'Weather', color: 0x26c6da },
+  { id: 'science', label: 'Science', color: 0x8d6e63 },
+  { id: 'last-30-days', label: 'Recent Launches', color: 0xec407a },
+];
 
-    // -------------------------------------------------------
-    // Load a group from the GitHub raw mirror (CORS-friendly)
-    // -------------------------------------------------------
-    async function loadGroup(key) {
-      const url = `https://raw.githubusercontent.com/satvisorcom/satvisor-data/master/celestrak/json/${key}.json`;
+const EXTRA_GROUPS = [
+  { id: 'starlink', label: 'Starlink', color: 0xff9800 },
+  { id: 'active', label: 'All Active', color: 0x90a4ae },
+];
+
+let scene, camera, renderer, controls, earth, atmosphere;
+let satellites = []; // { satrec, name, norad, group, color, meshIndex, pointsGroup }
+let groupMeshes = {}; // id -> THREE.Points
+let selectedSat = null;
+let orbitLine = null;
+let following = false;
+let timeMultiplier = 1;
+let paused = false;
+let currentTime = new Date();
+let lastFrame = performance.now();
+let fps = 60;
+
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const mouse = new THREE.Vector2();
+
+function init() {
+  const container = document.getElementById('canvas-container');
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x000008);
+
+  camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 2000);
+  camera.position.set(0, 80, 280);
+
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  container.appendChild(renderer.domElement);
+
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.05;
+  controls.minDistance = 110;
+  controls.maxDistance = 800;
+  controls.target.set(0, 0, 0);
+
+  // Lighting
+  const ambient = new THREE.AmbientLight(0x404060, 0.4);
+  scene.add(ambient);
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+  sun.position.set(200, 100, 150);
+  scene.add(sun);
+  const fill = new THREE.DirectionalLight(0x4466aa, 0.3);
+  fill.position.set(-100, -50, -100);
+  scene.add(fill);
+
+  // Earth
+  const earthGeo = new THREE.SphereGeometry(EARTH_RADIUS, 128, 128);
+  const loader = new THREE.TextureLoader();
+  const earthMat = new THREE.MeshPhongMaterial({
+    map: loader.load('https://unpkg.com/three-globe@2.31.1/example/img/earth-blue-marble.jpg'),
+    bumpMap: loader.load('https://unpkg.com/three-globe@2.31.1/example/img/earth-topology.png'),
+    bumpScale: 1.5,
+    specularMap: loader.load('https://unpkg.com/three-globe@2.31.1/example/img/earth-water.png'),
+    specular: new THREE.Color(0x333333),
+    shininess: 15,
+  });
+  earth = new THREE.Mesh(earthGeo, earthMat);
+  scene.add(earth);
+
+  // Atmosphere
+  const atmoGeo = new THREE.SphereGeometry(EARTH_RADIUS * 1.04, 64, 64);
+  const atmoMat = new THREE.ShaderMaterial({
+    vertexShader: `
+      varying vec3 vNormal;
+      void main() {
+        vNormal = normalize(normalMatrix * normal);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      varying vec3 vNormal;
+      void main() {
+        float intensity = pow(0.7 - dot(vNormal, vec3(0, 0, 1.0)), 2.0);
+        gl_FragColor = vec4(0.3, 0.6, 1.0, 1.0) * intensity;
+      }
+    `,
+    blending: THREE.AdditiveBlending,
+    side: THREE.BackSide,
+    transparent: true,
+  });
+  atmosphere = new THREE.Mesh(atmoGeo, atmoMat);
+  scene.add(atmosphere);
+
+  // Stars
+  const starGeo = new THREE.BufferGeometry();
+  const starCount = 4000;
+  const starPos = new Float32Array(starCount * 3);
+  for (let i = 0; i < starCount; i++) {
+    const r = 600 + Math.random() * 400;
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(2 * Math.random() - 1);
+    starPos[i*3] = r * Math.sin(phi) * Math.cos(theta);
+    starPos[i*3+1] = r * Math.sin(phi) * Math.sin(theta);
+    starPos[i*3+2] = r * Math.cos(phi);
+  }
+  starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+  const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.8, sizeAttenuation: true });
+  scene.add(new THREE.Points(starGeo, starMat));
+
+  // UI setup
+  setupUI();
+  loadDefaultGroups();
+
+  window.addEventListener('resize', onResize);
+  renderer.domElement.addEventListener('pointerdown', onPointerDown);
+  renderer.domElement.addEventListener('pointermove', onPointerMove);
+
+  animate();
+}
+
+function setupUI() {
+  const toggles = document.getElementById('group-toggles');
+  [...DEFAULT_GROUPS, ...EXTRA_GROUPS].forEach(g => {
+    const label = document.createElement('label');
+    label.innerHTML = `<input type="checkbox" data-group="${g.id}" checked> <span class="legend-dot" style="background:#${g.color.toString(16).padStart(6,'0')}"></span>${g.label}`;
+    toggles.appendChild(label);
+  });
+  toggles.addEventListener('change', e => {
+    if (e.target.dataset.group) {
+      const id = e.target.dataset.group;
+      if (groupMeshes[id]) groupMeshes[id].visible = e.target.checked;
+    }
+  });
+
+  // Quick hide/show for tracker panel
+  const toggleBtn = document.getElementById('toggle-controls');
+  const controlsPanel = document.getElementById('controls');
+  toggleBtn.addEventListener('click', () => {
+    controlsPanel.classList.toggle('hidden');
+    toggleBtn.textContent = controlsPanel.classList.contains('hidden') ? '☰' : '✕';
+  });
+  // Also add a hide button inside the panel for convenience
+  const hideBtn = document.createElement('button');
+  hideBtn.textContent = 'Hide Panel';
+  hideBtn.style.marginTop = '8px';
+  hideBtn.style.background = 'rgba(255,255,255,0.05)';
+  hideBtn.onclick = () => {
+    controlsPanel.classList.add('hidden');
+    toggleBtn.textContent = '☰';
+  };
+  controlsPanel.appendChild(hideBtn);
+
+  document.getElementById('btn-pause').onclick = () => { paused = !paused; document.getElementById('btn-pause').textContent = paused ? 'Resume' : 'Pause'; };
+  document.getElementById('btn-1x').onclick = () => { timeMultiplier = 1; paused = false; };
+  document.getElementById('btn-10x').onclick = () => { timeMultiplier = 10; paused = false; };
+  document.getElementById('btn-60x').onclick = () => { timeMultiplier = 60; paused = false; };
+  document.getElementById('btn-600x').onclick = () => { timeMultiplier = 600; paused = false; };
+
+  document.getElementById('btn-load-starlink').onclick = () => loadGroup('starlink', 0xff9800, true);
+  document.getElementById('btn-load-active').onclick = () => loadGroup('active', 0x90a4ae, true);
+
+  document.getElementById('search').oninput = e => searchSats(e.target.value);
+  document.getElementById('btn-close-info').onclick = () => { document.getElementById('info').classList.remove('visible'); selectedSat = null; if (orbitLine) orbitLine.visible = false; following = false; };
+  document.getElementById('btn-follow').onclick = () => { following = !following; document.getElementById('btn-follow').textContent = following ? 'Stop Following' : 'Follow Camera'; };
+  document.getElementById('btn-orbit').onclick = () => { if (orbitLine) orbitLine.visible = !orbitLine.visible; };
+}
+
+async function loadDefaultGroups() {
+  const status = document.getElementById('load-status');
+  for (const g of DEFAULT_GROUPS) {
+    status.textContent = `Fetching ${g.label}…`;
+    await loadGroup(g.id, g.color, false);
+  }
+  document.getElementById('loading').classList.add('hidden');
+  updateCount();
+}
+
+async function loadGroup(id, color, isExtra = false) {
+  if (groupMeshes[id]) return; // already loaded
+  const url = `https://raw.githubusercontent.com/satvisorcom/satvisor-data/master/celestrak/json/${id}.json`;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(res.status);
+    const data = await res.json();
+    const positions = [];
+    const colors = [];
+    const satList = [];
+    const c = new THREE.Color(color);
+
+    data.forEach(omm => {
       try {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(res.status);
-        const list = await res.json();
-        const limited = key === 'starlink' ? list.slice(0, 600) : list;
+        const satrec = satellite.json2satrec(omm);
+        if (satrec.error) return;
+        satList.push({
+          satrec,
+          name: omm.OBJECT_NAME || 'Unknown',
+          norad: omm.NORAD_CAT_ID,
+          group: id,
+          color,
+          omm
+        });
+        positions.push(0, 0, 0);
+        colors.push(c.r, c.g, c.b);
+      } catch (e) { /* skip bad */ }
+    });
 
-        const sats = [];
-        for (const item of limited) {
-          try {
-            const satrec = satellite.twoline2satrec(item.TLE_LINE1, item.TLE_LINE2);
-            sats.push({
-              satrec,
-              name: (item.OBJECT_NAME || 'Unknown').trim(),
-              id: item.NORAD_CAT_ID || '—'
-            });
-          } catch {}
-        }
-        satData[key] = sats;
-        return sats.length;
-      } catch (err) {
-        console.warn(key, err);
-        // use fallback if we have one
-        if (FALLBACK[key]) {
-          const sats = FALLBACK[key].map(item => ({
-            satrec: satellite.twoline2satrec(item.TLE_LINE1, item.TLE_LINE2),
-            name: item.OBJECT_NAME,
-            id: item.NORAD_CAT_ID
-          }));
-          satData[key] = sats;
-          return sats.length;
-        }
-        satData[key] = [];
-        return 0;
-      }
+    if (satList.length === 0) return;
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    const mat = new THREE.PointsMaterial({
+      size: id === 'starlink' || id === 'active' ? 1.8 : 3.2,
+      vertexColors: true,
+      sizeAttenuation: true,
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false
+    });
+    const points = new THREE.Points(geo, mat);
+    points.userData.group = id;
+    points.userData.satellites = satList;
+    scene.add(points);
+    groupMeshes[id] = points;
+
+    // Map satellites to this points object and index
+    satList.forEach((s, i) => {
+      s.points = points;
+      s.index = i;
+      satellites.push(s);
+    });
+
+    if (isExtra) {
+      document.getElementById(`btn-load-${id === 'starlink' ? 'starlink' : 'active'}`).disabled = true;
+      document.getElementById(`btn-load-${id === 'starlink' ? 'starlink' : 'active'}`).textContent = `${id} loaded (${satList.length})`;
     }
+    updateCount();
+  } catch (err) {
+    console.warn('Failed to load', id, err);
+    document.getElementById('load-status').textContent = `Could not load ${id}`;
+  }
+}
 
-    // -------------------------------------------------------
-    // Update positions and feed the globe
-    // -------------------------------------------------------
-    function updatePositions() {
-      const now = new Date();
-      const points = [];
+function updateCount() {
+  document.getElementById('sat-count').textContent = `${satellites.length.toLocaleString()} satellites`;
+}
 
-      for (const key of Object.keys(groups)) {
-        if (!groups[key].visible) continue;
-        for (const sat of (satData[key] || [])) {
-          try {
-            const pv = satellite.propagate(sat.satrec, now);
-            if (!pv.position) continue;
-            const gmst = satellite.gstime(now);
-            const geo = satellite.eciToGeodetic(pv.position, gmst);
-            const lat = satellite.degreesLat(geo.latitude);
-            const lon = satellite.degreesLong(geo.longitude);
-            const altKm = geo.height;
-            if (Number.isNaN(lat) || Number.isNaN(lon)) continue;
-
-            points.push({
-              name: sat.name,
-              id: sat.id,
-              lat,
-              lon,
-              alt: altKm / EARTH_RADIUS_KM,   // globe.gl wants altitude as fraction of Earth radius
-              color: groups[key].color
-            });
-          } catch {}
-        }
+function updateSatellites(time) {
+  const gmst = satellite.gstime(time);
+  for (const id in groupMeshes) {
+    const points = groupMeshes[id];
+    if (!points.visible) continue;
+    const posAttr = points.geometry.attributes.position;
+    const sats = points.userData.satellites;
+    for (let i = 0; i < sats.length; i++) {
+      const s = sats[i];
+      const pv = satellite.propagate(s.satrec, time);
+      if (!pv || !pv.position) {
+        posAttr.setXYZ(i, 0, 0, 0);
+        continue;
       }
-
-      world.pointsData(points);
-      const status = document.getElementById('status');
-      status.textContent = points.length
-        ? `Live · ${points.length} satellites`
-        : 'Loading…';
+      const ecf = satellite.eciToEcf(pv.position, gmst);
+      posAttr.setXYZ(i, ecf.x * SCALE, ecf.z * SCALE, -ecf.y * SCALE); // Y-up-ish conversion
     }
+    posAttr.needsUpdate = true;
+  }
 
-    // -------------------------------------------------------
-    // Sidebar toggles
-    // -------------------------------------------------------
-    function buildToggles() {
-      const container = document.getElementById('toggles');
-      for (const key of Object.keys(groups)) {
-        const g = groups[key];
-        const id = `tog-${key}`;
-        const row = document.createElement('div');
-        row.className = 'group-toggle';
-        row.innerHTML = `
-          <input type="checkbox" id="${id}" ${g.visible ? 'checked' : ''}>
-          <label for="${id}">${g.name}</label>
-          <span class="count" id="cnt-${key}">…</span>
-        `;
-        container.appendChild(row);
-        document.getElementById(id).onchange = e => {
-          groups[key].visible = e.target.checked;
-          updatePositions();
-        };
-      }
+  // Update selected details & orbit
+  if (selectedSat) {
+    updateSelectedInfo(time);
+    if (following) {
+      const pos = new THREE.Vector3();
+      selectedSat.points.geometry.attributes.position.getXYZ(selectedSat.index, pos);
+      controls.target.lerp(pos, 0.1);
+      camera.position.lerp(pos.clone().add(new THREE.Vector3(30, 20, 30)), 0.05);
     }
+  }
+}
 
-    // -------------------------------------------------------
-    // Init
-    // -------------------------------------------------------
-    async function init() {
-      buildToggles();
-      document.getElementById('status').textContent = 'Loading catalog…';
+function updateSelectedInfo(time) {
+  if (!selectedSat) return;
+  const pv = satellite.propagate(selectedSat.satrec, time);
+  if (!pv || !pv.position) return;
+  const gmst = satellite.gstime(time);
+  const geo = satellite.eciToGeodetic(pv.position, gmst);
+  const lat = satellite.degreesLat(geo.latitude);
+  const lon = satellite.degreesLong(geo.longitude);
+  const alt = geo.height;
+  const vel = pv.velocity ? Math.sqrt(pv.velocity.x**2 + pv.velocity.y**2 + pv.velocity.z**2) : 0;
 
-      for (const key of Object.keys(groups)) {
-        const n = await loadGroup(key);
-        const el = document.getElementById(`cnt-${key}`);
-        if (el) el.textContent = n;
-      }
+  const extra = selectedSat.extra || {};
+  const purpose = getPurpose(selectedSat);
+  const timeInOrbit = extra.launchDate ? formatTimeInOrbit(extra.launchDate) : '—';
+  const owner = extra.operator || (extra.country ? extra.country : '—');
 
-      updatePositions();
-      setInterval(updatePositions, 4000);
+  const details = document.getElementById('sat-details');
+  details.innerHTML = `
+    <div class="detail-row"><span>Purpose</span><span>${purpose}</span></div>
+    <div class="detail-row"><span>Owner / Operator</span><span>${owner}</span></div>
+    <div class="detail-row"><span>Country</span><span>${extra.country || '—'}</span></div>
+    <div class="detail-row"><span>Launch Date</span><span>${extra.launchDate || '—'}</span></div>
+    <div class="detail-row"><span>Time in Orbit</span><span>${timeInOrbit}</span></div>
+    <div class="detail-row"><span>Status</span><span>${extra.status || '—'}</span></div>
+    <div class="detail-row"><span>Orbit Class</span><span>${extra.orbitClass || '—'}</span></div>
+    <div class="detail-row"><span>NORAD</span><span>${selectedSat.norad}</span></div>
+    <div class="detail-row"><span>Group</span><span>${selectedSat.group}</span></div>
+    <div class="detail-row"><span>Latitude</span><span>${lat.toFixed(2)}°</span></div>
+    <div class="detail-row"><span>Longitude</span><span>${lon.toFixed(2)}°</span></div>
+    <div class="detail-row"><span>Altitude</span><span>${alt.toFixed(1)} km</span></div>
+    <div class="detail-row"><span>Velocity</span><span>${vel.toFixed(2)} km/s</span></div>
+    <div class="detail-row"><span>Inclination</span><span>${selectedSat.omm.INCLINATION?.toFixed(2) || '—'}°</span></div>
+    <div class="detail-row"><span>Period</span><span>${(1440 / selectedSat.omm.MEAN_MOTION).toFixed(1)} min</span></div>
+    <div class="detail-row"><span>Epoch</span><span>${selectedSat.omm.EPOCH?.slice(0,16) || '—'}</span></div>
+    ${extra.apogee ? `<div class="detail-row"><span>Apogee / Perigee</span><span>${extra.apogee?.toFixed?.(0) || extra.apogee} / ${extra.perigee?.toFixed?.(0) || extra.perigee} km</span></div>` : ''}
+  `;
+}
+
+function selectSatellite(sat) {
+  selectedSat = sat;
+  const info = document.getElementById('info');
+  info.classList.add('visible');
+  document.getElementById('sat-name').textContent = sat.name;
+  document.getElementById('sat-meta').textContent = `NORAD ${sat.norad} · ${sat.group}`;
+  // Draw orbit
+  drawOrbit(sat);
+  updateSelectedInfo(currentTime);
+  // Fetch extra catalog data (owner, launch, purpose) if not already loaded
+  if (!sat.extra) {
+    enrichSatellite(sat);
+  } else {
+    renderExtraInfo(sat);
+  }
+}
+
+const GROUP_PURPOSE = {
+  stations: 'Crewed space station / human spaceflight',
+  visual: 'Bright / visually observable satellite',
+  'gps-ops': 'GPS navigation (Global Positioning System)',
+  galileo: 'Galileo navigation constellation (EU)',
+  'glo-ops': 'GLONASS navigation constellation (Russia)',
+  beidou: 'BeiDou navigation constellation (China)',
+  weather: 'Weather / meteorological observation',
+  science: 'Scientific research / Earth observation / astronomy',
+  'last-30-days': 'Recently launched object',
+  starlink: 'Starlink broadband internet communications (SpaceX)',
+  active: 'Active payload',
+  oneweb: 'OneWeb broadband internet communications',
+  iridium: 'Iridium mobile communications',
+};
+
+async function enrichSatellite(sat) {
+  const details = document.getElementById('sat-details');
+  const existing = details.innerHTML;
+  details.innerHTML = existing + '<div class="detail-row"><span>Loading more…</span><span></span></div>';
+  try {
+    const res = await fetch(`https://www.orbitalwiki.com/api/v1/satellites/${sat.norad}`);
+    if (!res.ok) throw new Error(res.status);
+    const json = await res.json();
+    const d = json.data || {};
+    sat.extra = {
+      operator: d.operator || null,
+      country: d.country_code || null,
+      launchDate: d.launch_date || null,
+      status: d.operational_status || null,
+      orbitClass: d.orbit_class || null,
+      objectClass: d.object_class || null,
+      apogee: d.apogee_km,
+      perigee: d.perigee_km,
+    };
+  } catch (e) {
+    sat.extra = { error: true };
+  }
+  // Re-render full info
+  updateSelectedInfo(currentTime);
+}
+
+function formatTimeInOrbit(launchDate) {
+  if (!launchDate) return '—';
+  const launch = new Date(launchDate);
+  if (isNaN(launch)) return '—';
+  const now = new Date();
+  const ms = now - launch;
+  const days = Math.floor(ms / (1000 * 60 * 60 * 24));
+  const years = Math.floor(days / 365.25);
+  const remDays = Math.floor(days - years * 365.25);
+  if (years > 0) return `${years} year${years !== 1 ? 's' : ''}, ${remDays} day${remDays !== 1 ? 's' : ''}`;
+  return `${days} day${days !== 1 ? 's' : ''}`;
+}
+
+function getPurpose(sat) {
+  if (GROUP_PURPOSE[sat.group]) return GROUP_PURPOSE[sat.group];
+  const name = (sat.name || '').toUpperCase();
+  if (name.includes('STARLINK')) return 'Starlink broadband internet (SpaceX)';
+  if (name.includes('ONEWEB')) return 'OneWeb broadband internet';
+  if (name.includes('GPS') || name.includes('NAVSTAR')) return 'GPS navigation';
+  if (name.includes('ISS') || name.includes('ZARYA') || name.includes('TIANHE') || name.includes('TIANGONG')) return 'Crewed space station';
+  if (name.includes('HUBBLE')) return 'Space telescope / astronomy';
+  if (name.includes('NOAA') || name.includes('GOES') || name.includes('METEOSAT')) return 'Weather monitoring';
+  return 'Active satellite / payload';
+}
+
+function drawOrbit(sat) {
+  if (orbitLine) scene.remove(orbitLine);
+  const points = [];
+  const periodMin = 1440 / sat.omm.MEAN_MOTION;
+  const steps = 180;
+  const start = new Date(currentTime);
+  for (let i = 0; i <= steps; i++) {
+    const t = new Date(start.getTime() + (i / steps) * periodMin * 60 * 1000);
+    const pv = satellite.propagate(sat.satrec, t);
+    if (!pv || !pv.position) continue;
+    const gmst = satellite.gstime(t);
+    const ecf = satellite.eciToEcf(pv.position, gmst);
+    points.push(new THREE.Vector3(ecf.x * SCALE, ecf.z * SCALE, -ecf.y * SCALE));
+  }
+  if (points.length < 2) return;
+  const geo = new THREE.BufferGeometry().setFromPoints(points);
+  const mat = new THREE.LineBasicMaterial({ color: sat.color, transparent: true, opacity: 0.6 });
+  orbitLine = new THREE.Line(geo, mat);
+  scene.add(orbitLine);
+}
+
+function onPointerDown(e) {
+  mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+  mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+  const intersects = raycaster.intersectObjects(Object.values(groupMeshes).filter(m => m.visible));
+  if (intersects.length > 0) {
+    const hit = intersects[0];
+    const idx = hit.index;
+    const sats = hit.object.userData.satellites;
+    if (sats && sats[idx]) {
+      selectSatellite(sats[idx]);
     }
+  }
+}
 
-    init();
-  </script>
+function onPointerMove(e) {
+  // Optional hover highlight later
+}
+
+function searchSats(q) {
+  if (!q || q.length < 2) return;
+  const lower = q.toLowerCase();
+  const found = satellites.find(s =>
+    s.name.toLowerCase().includes(lower) || String(s.norad).includes(q)
+  );
+  if (found) selectSatellite(found);
+}
+
+function onResize() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  const now = performance.now();
+  const dt = (now - lastFrame) / 1000;
+  lastFrame = now;
+  fps = fps * 0.9 + (1 / dt) * 0.1;
+  if (Math.floor(now / 500) % 2 === 0) {
+    document.getElementById('fps').textContent = `${Math.round(fps)} fps`;
+  }
+
+  if (!paused) {
+    currentTime = new Date(currentTime.getTime() + dt * 1000 * timeMultiplier);
+  }
+  document.getElementById('time-display').textContent = currentTime.toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+
+  updateSatellites(currentTime);
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+init();
+</script>
 </body>
 </html>
