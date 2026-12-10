@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Morpheoso's animated pipe screen saver and website menu.">
+  <meta name="description" content="Morpheoso's animated pipe screen saver with project overlay.">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="theme-color" content="#050609">
   <title>Morpheoso</title>
@@ -11,9 +11,13 @@
     :root {
       color-scheme: dark;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      --hello-rainbow: linear-gradient(90deg, #ff5f6d, #ffca5c, #72f1b8, #58c7ff, #c084fc, #ff5fbd, #ff5f6d);
       background: #050609;
       color: #fff;
+      --cyan: #63c7e2;
+      --gold: #ffd84d;
+      --muted: #a4b2be;
+      --line: rgb(99 199 226 / 28%);
+      --panel: rgb(7 14 23 / 88%);
     }
     * { box-sizing: border-box; }
     body {
@@ -32,157 +36,166 @@
       z-index: 0;
       width: 100%;
       height: 100%;
-      pointer-events: auto;
-      touch-action: pan-x pinch-zoom;
+      pointer-events: none;
+      touch-action: none;
     }
-    .top-menu {
+    .fun-overlay {
       position: fixed;
-      top: 20px;
-      right: 22px;
-      z-index: 5;
-      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-    }
-    .menu-toggle {
-      display: grid;
-      width: 46px;
-      height: 44px;
-      align-content: center;
-      justify-items: center;
-      gap: 5px;
-      border: 1px solid transparent;
-      border-radius: 3px;
-      background:
-        linear-gradient(rgb(7 13 11 / 94%), rgb(7 13 11 / 94%)) padding-box,
-        var(--hello-rainbow) border-box;
-      background-size: 100% 100%, 300% 100%;
-      animation: rainbow-border-shift 9s linear infinite;
-      box-shadow: 0 0 14px rgb(185 112 255 / 18%);
-      cursor: pointer;
-    }
-    .menu-toggle span {
-      display: block;
-      width: 19px;
-      height: 2px;
-      border-radius: 2px;
-      background: var(--hello-rainbow);
-      background-size: 300% 100%;
-      animation: rainbow-shift 9s linear infinite;
-      transition: transform 160ms ease, opacity 160ms ease;
-    }
-    .menu-toggle[aria-expanded="true"] span:first-child {
-      transform: translateY(7px) rotate(45deg);
-    }
-    .menu-toggle[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
-    .menu-toggle[aria-expanded="true"] span:last-child {
-      transform: translateY(-7px) rotate(-45deg);
-    }
-    .menu-toggle:focus-visible,
-    .terminal-menu a:focus-visible {
-      outline: 2px solid #a6ffd9;
-      outline-offset: 3px;
-    }
-    .terminal-menu {
-      position: absolute;
-      top: 54px;
-      right: 0;
-      width: 184px;
-      padding: 6px;
-      border: 1px solid transparent;
-      border-radius: 3px;
-      background:
-        linear-gradient(rgb(7 13 11 / 97%), rgb(7 13 11 / 97%)) padding-box,
-        var(--hello-rainbow) border-box;
-      background-size: 100% 100%, 300% 100%;
-      animation: rainbow-border-shift 9s linear infinite;
-      box-shadow: 0 0 20px rgb(185 112 255 / 16%), 0 14px 36px rgb(0 0 0 / 55%);
-    }
-    .terminal-menu[hidden] { display: none; }
-    .terminal-menu a {
+      inset: 0;
+      z-index: 2;
       display: flex;
-      min-height: 44px;
       align-items: center;
-      padding: 0 12px;
-      color: #a6ffd9;
-      font-size: 14px;
-      letter-spacing: .04em;
+      justify-content: center;
+      padding: 20px;
+      overflow: auto;
+      background: rgb(5 6 9 / 55%);
+      backdrop-filter: blur(2px);
+    }
+    .fun-overlay .page {
+      width: min(1120px, 100%);
+      margin: 0 auto;
+      padding: 22px 0 34px;
+      background: transparent;
+    }
+    .topline, .brand, .controls, .project-nav, .meta, .project-actions { display: flex; align-items: center; }
+    .topline { justify-content: space-between; gap: 14px; margin-bottom: 28px; }
+    .brand { gap: 10px; color: var(--gold); font: 700 12px ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .14em; }
+    .brand-mark { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid var(--cyan); border-radius: 50%; color: var(--cyan); }
+    .link-button, .control-button, .project-actions a {
+      min-height: 42px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 14px;
+      border: 1px solid rgb(99 199 226 / 52%);
+      border-radius: 5px;
+      color: #f4fbfc;
+      background: rgb(7 21 38 / 90%);
       text-decoration: none;
-      transition: background-color 140ms ease, color 140ms ease;
+      cursor: pointer;
+      transition: background-color 140ms ease, transform 140ms ease;
     }
-    .terminal-menu a + a { border-top: 1px dashed rgb(85 239 176 / 28%); }
-    .terminal-menu a::before {
-      content: ">";
-      margin-right: 9px;
-      color: #a6ffd9;
+    .link-button:hover, .control-button:hover, .project-actions a:hover { background: rgb(18 50 77 / 95%); }
+    .link-button:focus-visible, .control-button:focus-visible, .project-nav button:focus-visible, .project-actions a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+    h1 { margin: 0; text-align: center; font-size: clamp(34px, 7vw, 62px); line-height: 1.05; letter-spacing: .035em; text-shadow: 0 3px #07101b, 0 0 22px rgb(99 199 226 / 35%); }
+    .intro { max-width: 680px; margin: 12px auto 28px; color: #c4d3dc; text-align: center; line-height: 1.55; }
+    .showcase { overflow: hidden; border: 1px solid rgb(99 199 226 / 42%); border-radius: 10px; background: var(--panel); box-shadow: 0 22px 65px rgb(0 0 0 / 48%), 0 0 25px rgb(43 143 177 / 12%); }
+    .showcase-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 13px 16px; border-bottom: 1px solid var(--line); background: #070d16; }
+    .eyebrow { color: var(--muted); font: 11px ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .14em; text-transform: uppercase; }
+    .counter { color: var(--gold); font: 12px ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .slides { position: relative; }
+    .slide { display: none; grid-template-columns: minmax(0, 1.13fr) minmax(280px, .87fr); min-height: 420px; }
+    .slide.active { display: grid; }
+    .preview { min-width: 0; min-height: 420px; padding: 12px; background: #03070d; border-right: 1px solid var(--line); }
+    .preview iframe { display: block; width: 100%; height: 100%; min-height: 396px; border: 1px solid rgb(99 199 226 / 25%); border-radius: 5px; background: #05070b; }
+    .details { display: flex; flex-direction: column; gap: 15px; padding: clamp(20px, 3vw, 34px); }
+    .details h2 { margin: 0; font-size: clamp(25px, 4vw, 35px); line-height: 1.12; }
+    .description { margin: 0; color: #c1cdd4; line-height: 1.6; }
+    .meta { flex-wrap: wrap; gap: 7px; }
+    .tag { padding: 5px 8px; border: 1px solid rgb(99 199 226 / 36%); border-radius: 999px; color: #bceefa; background: rgb(15 43 60 / 42%); font: 11px ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .what-title { margin: 0 0 -8px; color: var(--gold); font: 11px ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .13em; text-transform: uppercase; }
+    .highlights { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+    .highlights li { position: relative; padding-left: 19px; color: #d3dfe3; font-size: 14px; line-height: 1.45; }
+    .highlights li::before { content: ">"; position: absolute; left: 0; color: var(--cyan); font-family: ui-monospace, monospace; }
+    .project-actions { gap: 9px; flex-wrap: wrap; margin-top: auto; }
+    .project-actions a.primary { border-color: rgb(255 216 77 / 66%); color: #fff5c5; background: rgb(71 54 7 / 55%); }
+    .project-nav { justify-content: space-between; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); background: #070d16; }
+    .nav-left, .nav-right { display: flex; align-items: center; gap: 9px; }
+    .control-button { min-width: 86px; }
+    .project-nav button:disabled { opacity: .42; cursor: not-allowed; }
+    .dots { display: flex; align-items: center; gap: 8px; }
+    .dot { width: 11px; height: 11px; padding: 0; border: 1px solid #8eabb7; border-radius: 50%; background: transparent; cursor: pointer; }
+    .dot[aria-current="true"] { border-color: var(--gold); background: var(--gold); box-shadow: 0 0 10px rgb(255 216 77 / 55%); }
+    .caption { margin: 13px 0 0; color: #91a5b0; text-align: center; font: 11px ui-monospace, SFMono-Regular, Consolas, monospace; }
+    @media (max-width: 760px) {
+      .slide, .slide.active { grid-template-columns: 1fr; }
+      .preview { min-height: 330px; border-right: 0; border-bottom: 1px solid var(--line); }
+      .preview iframe { min-height: 306px; }
+      .details { gap: 12px; }
     }
-    .terminal-menu a:hover {
-      background: rgb(85 239 176 / 12%);
-      color: #fff;
+    @media (max-width: 460px) {
+      .fun-overlay { padding: 10px; }
+      .page { width: 100%; padding-top: 13px; }
+      .topline { margin-bottom: 22px; }
+      .showcase-head, .project-nav { padding-inline: 10px; }
+      .preview { min-height: 285px; padding: 8px; }
+      .preview iframe { min-height: 267px; }
+      .control-button { min-width: 70px; padding-inline: 9px; }
+      .nav-left, .nav-right { gap: 6px; }
+      .dots { gap: 6px; }
     }
-    @keyframes rainbow-shift {
-      from { background-position: 0% 50%; }
-      to { background-position: 300% 50%; }
-    }
-    @keyframes rainbow-border-shift {
-      from { background-position: 0 0, 0% 50%; }
-      to { background-position: 0 0, 300% 50%; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .menu-toggle, .menu-toggle span, .terminal-menu { animation: none; }
-      .menu-toggle span, .terminal-menu a { transition: none; }
-    }
-    @media (max-width: 480px) {
-      .top-menu { top: 14px; right: 14px; }
-    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
   </style>
 </head>
 <body>
   <canvas id="pipe-saver" aria-hidden="true"></canvas>
-  <div class="top-menu">
-    <button
-      class="menu-toggle"
-      id="menu-toggle"
-      type="button"
-      aria-label="Open navigation menu"
-      aria-expanded="false"
-      aria-controls="site-menu"
-    >
-      <span></span><span></span><span></span>
-    </button>
-    <nav class="terminal-menu" id="site-menu" aria-label="Main navigation" hidden>
-      <a href="weather.html">Weather</a>
-      <a href="audio-visualizer.html">Audio Visualizer</a>
-      <a href="bigfoot-runner.html">Bigfoot Runner</a>
-      <a href="webpage-fun.html">Webpage Fun</a>
-      <a href="dark-knight.html">Dark-Knight</a>
-    </nav>
+  <div class="fun-overlay">
+    <main class="page">
+      <div class="topline"><div class="brand"><span class="brand-mark" aria-hidden="true">◉</span><span>MORPHEOSO · PROJECTS</span></div></div>
+      <header><h1>Webpage Fun</h1><p class="intro">Take a look around my JavaScript projects. Use the arrows or dots to browse, then open any project to try it yourself. Pipes keep animating in the background.</p></header>
+
+      <section class="showcase" aria-label="Project slideshow">
+        <div class="showcase-head"><span class="eyebrow" id="slide-category">Live Satellite Tracker</span><span class="counter" id="slide-counter">01 / 04</span></div>
+        <div class="slides" id="slides" aria-live="polite">
+          <article class="slide active" data-index="0" aria-label="Live Satellite Tracker">
+            <div class="preview"><iframe src="dark-knight.html" title="Live preview of the Live Satellite Tracker" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+            <div class="details">
+              <div class="eyebrow">MAPS · LIVE SATELLITES</div>
+              <h2>Live Satellite Tracker</h2>
+              <p class="description">A zoomable 3D globe showing live satellite positions calculated in the browser from public Celestrak TLE data. Stations, Starlink, GPS, weather, and more.</p>
+              <div class="meta"><span class="tag">Three.js</span><span class="tag">Satellite.js</span><span class="tag">Celestrak TLEs</span><span class="tag">Live positions</span></div>
+              <p class="what-title">JavaScript highlights</p>
+              <ul class="highlights"><li>Fetches public GP/TLE catalogs and propagates orbits client-side with SGP4.</li><li>Renders thousands of satellites on a 3D globe with OrbitControls.</li><li>Click any satellite for NORAD ID, coordinates, altitude, and orbit path.</li></ul>
+              <div class="project-actions"><a class="primary" href="dark-knight.html">Open Satellite Tracker</a><a href="https://github.com/Morpheoso/idkwhatimdoign/blob/main/dark-knight.html">View source</a></div>
+            </div>
+          </article>
+          <article class="slide" data-index="1" aria-label="PWS Weather Dashboard" hidden>
+            <div class="preview"><iframe src="about:blank" title="Live preview of the PWS Weather Dashboard" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+            <div class="details">
+              <div class="eyebrow">WEATHER · LIVE DATA</div>
+              <h2>PWS Weather Dashboard</h2>
+              <p class="description">A ZIP-based weather display with current conditions, a 3-day forecast, numbered instruments, and local emergency alerts.</p>
+              <div class="meta"><span class="tag">Vanilla JavaScript</span><span class="tag">Fetch APIs</span><span class="tag">Canvas</span><span class="tag">SVG gauges</span></div>
+              <p class="what-title">JavaScript highlights</p>
+              <ul class="highlights"><li>Looks up ZIP codes and loads weather data asynchronously.</li><li>Updates the sky, stars, rain, snowfall, and gauge needles from live conditions.</li><li>Handles unavailable data and displays local alert status.</li></ul>
+              <div class="project-actions"><a class="primary" href="weather.html">Open Weather</a><a href="https://github.com/Morpheoso/idkwhatimdoign/blob/main/weather.html">View source</a></div>
+            </div>
+          </article>
+          <article class="slide" data-index="2" aria-label="Audio Visualizer" hidden>
+            <div class="preview"><iframe src="about:blank" title="Live preview of the Audio Visualizer" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+            <div class="details">
+              <div class="eyebrow">AUDIO · CANVAS ANIMATION</div>
+              <h2>Audio Visualizer</h2>
+              <p class="description">A set of reactive visual scenes that turn system audio into animated color, motion, and a Space Invaders-style arcade view.</p>
+              <div class="meta"><span class="tag">Web Audio API</span><span class="tag">Canvas</span><span class="tag">Animation</span><span class="tag">Controls</span></div>
+              <p class="what-title">JavaScript highlights</p>
+              <ul class="highlights"><li>Reads audio frequency data in real time after the user starts capture.</li><li>Maps bass, mids, and treble to six different visual modes.</li><li>Uses a sensitivity control and independent game-style movement and firing logic.</li></ul>
+              <div class="project-actions"><a class="primary" href="audio-visualizer.html">Open Visualizer</a><a href="https://github.com/Morpheoso/idkwhatimdoign/blob/main/audio-visualizer.html">View source</a></div>
+            </div>
+          </article>
+          <article class="slide" data-index="3" aria-label="Bigfoot Runner" hidden>
+            <div class="preview"><iframe src="about:blank" title="Live preview of Bigfoot Runner" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+            <div class="details">
+              <div class="eyebrow">ARCADE · ENDLESS RUNNER</div>
+              <h2>Bigfoot Runner</h2>
+              <p class="description">A custom side-scrolling game where Bigfoot jumps city obstacles as the run gradually gets faster.</p>
+              <div class="meta"><span class="tag">Canvas game loop</span><span class="tag">Collision detection</span><span class="tag">Keyboard + touch</span><span class="tag">Local storage</span></div>
+              <p class="what-title">JavaScript highlights</p>
+              <ul class="highlights"><li>Runs a frame-based animation loop with gravity and jump physics.</li><li>Creates obstacles, detects collisions, and raises the difficulty as the score grows.</li><li>Saves a personal best score in the browser and supports touch controls.</li></ul>
+              <div class="project-actions"><a class="primary" href="bigfoot-runner.html">Play the Game</a><a href="https://github.com/Morpheoso/idkwhatimdoign/blob/main/bigfoot-runner.html">View source</a></div>
+            </div>
+          </article>
+        </div>
+        <div class="project-nav">
+          <div class="nav-left"><button class="control-button" id="previous" type="button" aria-label="Previous project">← Prev</button><button class="control-button" id="autoplay" type="button" aria-pressed="false">Play</button></div>
+          <div class="dots" role="group" aria-label="Choose project"><button class="dot" type="button" aria-label="Show Satellite Tracker" aria-current="true"></button><button class="dot" type="button" aria-label="Show Weather project" aria-current="false"></button><button class="dot" type="button" aria-label="Show Audio Visualizer project" aria-current="false"></button><button class="dot" type="button" aria-label="Show Bigfoot Runner project" aria-current="false"></button></div>
+          <div class="nav-right"><button class="control-button" id="next" type="button" aria-label="Next project">Next →</button></div>
+        </div>
+      </section>
+      <p class="caption">PROJECT PREVIEWS ARE LIVE · OPEN A PROJECT TO USE IT FULL SIZE</p>
+    </main>
   </div>
-  <script>
-    (() => {
-      const menuArea = document.querySelector(".top-menu");
-      const menuButton = document.getElementById("menu-toggle");
-      const menu = document.getElementById("site-menu");
 
-      function setMenuOpen(open) {
-        menu.hidden = !open;
-        menuButton.setAttribute("aria-expanded", String(open));
-        menuButton.setAttribute("aria-label", open ? "Close navigation menu" : "Open navigation menu");
-      }
-
-      menuButton.addEventListener("click", () => setMenuOpen(menu.hidden));
-      menu.addEventListener("click", event => {
-        if (event.target.closest("a")) setMenuOpen(false);
-      });
-      document.addEventListener("click", event => {
-        if (!menuArea.contains(event.target)) setMenuOpen(false);
-      });
-      document.addEventListener("keydown", event => {
-        if (event.key === "Escape" && !menu.hidden) {
-          setMenuOpen(false);
-          menuButton.focus();
-        }
-      });
-    })();
-  </script>
   <script>
     (() => {
       const canvas = document.getElementById("pipe-saver");
@@ -395,8 +408,68 @@
       start();
     })();
   </script>
+
+  <script>
+    (() => {
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const dots = Array.from(document.querySelectorAll(".dot"));
+      const counter = document.getElementById("slide-counter");
+      const category = document.getElementById("slide-category");
+      const previous = document.getElementById("previous");
+      const next = document.getElementById("next");
+      const autoplay = document.getElementById("autoplay");
+      const previewUrls = ["dark-knight.html", "weather.html", "audio-visualizer.html", "bigfoot-runner.html"];
+      const categories = ["Live Satellite Tracker", "PWS Weather Dashboard", "Audio Visualizer", "Bigfoot Runner"];
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+      let index = 0;
+      let timer = 0;
+      let autoPlaying = false;
+
+      function showProject(nextIndex) {
+        index = Math.max(0, Math.min(slides.length - 1, nextIndex));
+        slides.forEach((slide, slideIndex) => {
+          const active = slideIndex === index;
+          slide.classList.toggle("active", active);
+          slide.hidden = !active;
+          slide.setAttribute("aria-hidden", String(!active));
+          if (active) {
+            const frame = slide.querySelector("iframe");
+            if (frame.getAttribute("src") !== previewUrls[index]) frame.setAttribute("src", previewUrls[index]);
+          }
+        });
+        dots.forEach((dot, dotIndex) => dot.setAttribute("aria-current", String(dotIndex === index)));
+        counter.textContent = `${String(index + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`;
+        category.textContent = categories[index];
+        previous.disabled = index === 0;
+        next.disabled = index === slides.length - 1;
+      }
+
+      function stopAutoplay() {
+        window.clearInterval(timer);
+        timer = 0;
+        autoPlaying = false;
+        autoplay.textContent = "Play";
+        autoplay.setAttribute("aria-pressed", "false");
+      }
+
+      function startAutoplay() {
+        if (reduceMotion.matches) return;
+        window.clearInterval(timer);
+        autoPlaying = true;
+        autoplay.textContent = "Pause";
+        autoplay.setAttribute("aria-pressed", "true");
+        timer = window.setInterval(() => showProject((index + 1) % slides.length), 9000);
+      }
+
+      previous.addEventListener("click", () => { stopAutoplay(); showProject(index - 1); });
+      next.addEventListener("click", () => { stopAutoplay(); showProject(index + 1); });
+      dots.forEach((dot, dotIndex) => dot.addEventListener("click", () => { stopAutoplay(); showProject(dotIndex); }));
+      autoplay.addEventListener("click", () => autoPlaying ? stopAutoplay() : startAutoplay());
+      document.addEventListener("visibilitychange", () => { if (document.hidden && autoPlaying) stopAutoplay(); });
+      reduceMotion.addEventListener?.("change", () => { if (reduceMotion.matches && autoPlaying) stopAutoplay(); });
+      showProject(0);
+    })();
+  </script>
+
 </body>
 </html>
-
-
-
