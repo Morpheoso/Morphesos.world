@@ -1,191 +1,395 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dark-Knight</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/satellite.js@4.1.4/dist/satellite.min.js"></script>
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: system-ui, -apple-system, sans-serif; background: #0a0a0a; color: #ddd; overflow: hidden; }
-  #map { height: 100vh; width: 100%; }
-  .leaflet-container { background: #0a0a0a; }
-  #sidebar {
-    position: absolute; top: 16px; left: 16px; width: 280px; background: rgba(10, 15, 10, 0.95);
-    border: 1px solid #2a2a2a; border-radius: 10px; padding: 16px; z-index: 1000;
-    box-shadow: 0 4px 24px rgba(0,0,0,0.7); max-height: 92vh; overflow-y: auto;
-  }
-  #sidebar h2 { color: #7cb342; font-size: 18px; margin-bottom: 4px; }
-  #sidebar .sub { font-size: 12px; color: #888; margin-bottom: 14px; }
-  .group-toggle { margin: 6px 0; display: flex; align-items: center; gap: 8px; font-size: 14px; }
-  .group-toggle input { accent-color: #7cb342; }
-  .count { margin-left: auto; font-size: 11px; color: #666; }
-  #status {
-    position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
-    background: rgba(0,0,0,0.88); padding: 7px 16px; border-radius: 20px; font-size: 12px;
-    z-index: 1000; color: #aaa; white-space: nowrap;
-  }
-  .leaflet-popup-content-wrapper { background: rgba(15, 20, 15, 0.97); color: #ddd; border-radius: 8px; border: 1px solid #333; }
-  .leaflet-popup-tip { background: #333; }
-  .popup-title { color: #7cb342; font-weight: 600; margin-bottom: 6px; font-size: 15px; }
-  .popup-detail { font-size: 13px; margin: 3px 0; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dark-Knight</title>
+
+  <!-- Leaflet for the map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- satellite.js does the orbit math so we can stay fully client-side -->
+  <script src="https://cdn.jsdelivr.net/npm/satellite.js@4.1.4/dist/satellite.min.js"></script>
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: #05070b;
+      color: #e8e6e0;
+      overflow: hidden;
+    }
+
+    #map {
+      height: 100vh;
+      width: 100%;
+    }
+
+    .leaflet-container {
+      background: #05070b;
+    }
+
+    /* Sidebar with a little knight-and-stars personality */
+    #sidebar {
+      position: absolute;
+      top: 18px;
+      left: 18px;
+      width: 290px;
+      background: rgba(8, 12, 18, 0.94);
+      border: 1px solid rgba(99, 199, 226, 0.28);
+      border-radius: 12px;
+      padding: 18px 16px 16px;
+      z-index: 1000;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55);
+      max-height: 92vh;
+      overflow-y: auto;
+      backdrop-filter: blur(6px);
+    }
+
+    .art {
+      text-align: center;
+      margin-bottom: 10px;
+      font-family: ui-monospace, "SF Mono", Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.15;
+      color: #63c7e2;
+      opacity: 0.85;
+      user-select: none;
+    }
+
+    #sidebar h2 {
+      color: #ffd84d;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      margin: 2px 0 2px;
+      text-align: center;
+    }
+
+    .sub {
+      font-size: 12px;
+      color: #8aa0ad;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .group-toggle {
+      margin: 7px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+    }
+
+    .group-toggle input {
+      accent-color: #63c7e2;
+    }
+
+    .count {
+      margin-left: auto;
+      font-size: 11px;
+      color: #6a7a85;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #status {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(5, 7, 11, 0.9);
+      padding: 7px 16px;
+      border-radius: 20px;
+      font-size: 12px;
+      z-index: 1000;
+      color: #a4b2be;
+      border: 1px solid rgba(99, 199, 226, 0.2);
+      white-space: nowrap;
+    }
+
+    .leaflet-popup-content-wrapper {
+      background: rgba(10, 16, 24, 0.97);
+      color: #e8e6e0;
+      border-radius: 8px;
+      border: 1px solid rgba(99, 199, 226, 0.35);
+    }
+
+    .leaflet-popup-tip {
+      background: #1a2530;
+    }
+
+    .popup-title {
+      color: #ffd84d;
+      font-weight: 600;
+      margin-bottom: 6px;
+      font-size: 15px;
+    }
+
+    .popup-detail {
+      font-size: 13px;
+      margin: 3px 0;
+    }
+
+    .footer-note {
+      font-size: 11px;
+      color: #6a7a85;
+      line-height: 1.45;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(99, 199, 226, 0.15);
+    }
+  </style>
 </head>
 <body>
-<div id="map"></div>
-<div id="sidebar">
-  <h2>Dark-Knight</h2>
-  <div class="sub">Live positions from public TLE data</div>
-  <div id="toggles"></div>
-  <hr style="border-color:#2a2a2a; margin:14px 0;">
-  <p style="font-size:11px; color:#777; line-height:1.4;">
-    Positions calculated in-browser from Celestrak GP/TLE data (updated regularly). 
-    Includes stations, Starlink, GPS, weather, and other public objects. 
-    Click any marker for details.
-  </p>
-</div>
-<div id="status">Loading satellite catalog...</div>
+  <div id="map"></div>
 
-<script>
-const map = L.map('map', { zoomControl: true }).setView([20, 0], 2);
-L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
-  attribution: '&copy; OpenStreetMap, HOT',
-  maxZoom: 18
-}).addTo(map);
+  <div id="sidebar">
+    <!-- A small knight watching the sky. Just for fun. -->
+    <div class="art" aria-hidden="true">
+      &nbsp;&nbsp;✦&nbsp;&nbsp;&nbsp;✦<br>
+      &nbsp;&nbsp;&nbsp;⚔<br>
+      &nbsp;&nbsp;/|&nbsp;&nbsp;|&nbsp;\<br>
+      &nbsp;/_|___|_\<br>
+      &nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;|
+    </div>
 
-const groups = {
-  stations: { name: 'Stations (ISS, Tiangong…)', color: '#ce93d8', visible: true },
-  starlink: { name: 'Starlink', color: '#4fc3f7', visible: true },
-  'gps-ops': { name: 'GPS', color: '#81c784', visible: true },
-  weather: { name: 'Weather', color: '#ffb74d', visible: true },
-  'active-no-starlink': { name: 'Other Active (sample)', color: '#ef9a9a', visible: false }
-};
+    <h2>Dark-Knight</h2>
+    <div class="sub">live satellites · public orbits</div>
 
-const layers = {};
-const satData = {}; // group -> array of {satrec, name, id, marker}
-let markersByGroup = {};
+    <div id="toggles"></div>
 
-Object.keys(groups).forEach(g => {
-  layers[g] = L.layerGroup();
-  markersByGroup[g] = [];
-  if (groups[g].visible) layers[g].addTo(map);
-});
+    <div class="footer-note">
+      Positions are calculated in the browser from Celestrak’s public TLE data.
+      The catalog refreshes on its own schedule; we just recompute where each
+      satellite is right now. Click any marker for details.
+    </div>
+  </div>
 
-function makeIcon(color) {
-  return L.divIcon({
-    html: `<div style="background:${color};width:9px;height:9px;border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 4px ${color};"></div>`,
-    iconSize: [12, 12],
-    iconAnchor: [6, 6],
-    className: ''
-  });
-}
+  <div id="status">Loading catalog…</div>
 
-function makePopup(name, id, lat, lon, alt) {
-  return `<div class="popup-title">${name}</div>
-    <div class="popup-detail"><b>NORAD ID:</b> ${id}</div>
-    <div class="popup-detail"><b>Lat:</b> ${lat.toFixed(2)}°</div>
-    <div class="popup-detail"><b>Lon:</b> ${lon.toFixed(2)}°</div>
-    <div class="popup-detail"><b>Alt:</b> ${Math.round(alt)} km</div>
-    <div class="popup-detail" style="margin-top:6px;font-size:11px;color:#888;">Live position from public TLE</div>`;
-}
+  <script>
+    // -------------------------------------------------------
+    // Map setup
+    // -------------------------------------------------------
+    const map = L.map('map', { zoomControl: true }).setView([20, 0], 2);
 
-async function loadGroup(groupKey) {
-  const url = `https://celestrak.org/NORAD/elements/gp.php?GROUP=${groupKey}&FORMAT=JSON`;
-  try {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(res.status);
-    const data = await res.json();
-    const list = Array.isArray(data) ? data : [];
-    // Limit very large groups for performance
-    const limited = groupKey === 'starlink' ? list.slice(0, 800) :
-                    groupKey === 'active-no-starlink' ? list.slice(0, 400) : list;
+    L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap, HOT',
+      maxZoom: 18
+    }).addTo(map);
 
-    const sats = [];
-    limited.forEach(item => {
-      try {
-        const satrec = satellite.twoline2satrec(item.TLE_LINE1, item.TLE_LINE2);
-        sats.push({
-          satrec,
-          name: (item.OBJECT_NAME || 'Unknown').trim(),
-          id: item.NORAD_CAT_ID || item.OBJECT_ID || '—'
-        });
-      } catch (e) { /* skip bad TLE */ }
-    });
-    satData[groupKey] = sats;
-    return sats.length;
-  } catch (e) {
-    console.warn('Failed to load', groupKey, e);
-    return 0;
-  }
-}
-
-function updatePositions() {
-  const now = new Date();
-  Object.keys(satData).forEach(g => {
-    const layer = layers[g];
-    const markers = markersByGroup[g];
-    // Clear old markers
-    markers.forEach(m => layer.removeLayer(m));
-    markers.length = 0;
-
-    const icon = makeIcon(groups[g].color);
-    (satData[g] || []).forEach(s => {
-      try {
-        const pv = satellite.propagate(s.satrec, now);
-        if (!pv.position) return;
-        const gmst = satellite.gstime(now);
-        const geo = satellite.eciToGeodetic(pv.position, gmst);
-        const lat = satellite.degreesLat(geo.latitude);
-        const lon = satellite.degreesLong(geo.longitude);
-        const alt = geo.height;
-        if (isNaN(lat) || isNaN(lon)) return;
-
-        const m = L.marker([lat, lon], { icon })
-          .bindPopup(makePopup(s.name, s.id, lat, lon, alt));
-        layer.addLayer(m);
-        markers.push(m);
-      } catch (e) { /* skip */ }
-    });
-  });
-  const total = Object.values(satData).reduce((sum, arr) => sum + (arr?.length || 0), 0);
-  document.getElementById('status').textContent = `Live • ${total} satellites tracked`;
-}
-
-function buildToggles() {
-  const container = document.getElementById('toggles');
-  Object.keys(groups).forEach(g => {
-    const div = document.createElement('div');
-    div.className = 'group-toggle';
-    const id = 'tog-' + g;
-    div.innerHTML = `
-      <input type="checkbox" id="${id}" ${groups[g].visible ? 'checked' : ''}>
-      <label for="${id}">${groups[g].name}</label>
-      <span class="count" id="cnt-${g}">…</span>
-    `;
-    container.appendChild(div);
-    document.getElementById(id).onchange = (e) => {
-      if (e.target.checked) map.addLayer(layers[g]);
-      else map.removeLayer(layers[g]);
+    // -------------------------------------------------------
+    // Groups we care about
+    // (starlink and the “other active” set get capped so the page stays snappy)
+    // -------------------------------------------------------
+    const groups = {
+      stations: {
+        name: 'Stations (ISS, Tiangong…)',
+        color: '#ce93d8',
+        visible: true,
+        limit: null
+      },
+      starlink: {
+        name: 'Starlink',
+        color: '#4fc3f7',
+        visible: true,
+        limit: 800
+      },
+      'gps-ops': {
+        name: 'GPS',
+        color: '#81c784',
+        visible: true,
+        limit: null
+      },
+      weather: {
+        name: 'Weather',
+        color: '#ffb74d',
+        visible: true,
+        limit: null
+      },
+      'active-no-starlink': {
+        name: 'Other active (sample)',
+        color: '#ef9a9a',
+        visible: false,
+        limit: 400
+      }
     };
-  });
-}
 
-async function init() {
-  buildToggles();
-  document.getElementById('status').textContent = 'Loading catalog…';
-  const keys = Object.keys(groups);
-  for (const k of keys) {
-    const n = await loadGroup(k);
-    const el = document.getElementById('cnt-' + k);
-    if (el) el.textContent = n;
-  }
-  updatePositions();
-  setInterval(updatePositions, 8000); // refresh every 8s
-}
+    const layers = {};
+    const satData = {};          // groupKey → array of { satrec, name, id }
+    const markersByGroup = {};
 
-init();
-</script>
+    Object.keys(groups).forEach(key => {
+      layers[key] = L.layerGroup();
+      markersByGroup[key] = [];
+      if (groups[key].visible) {
+        layers[key].addTo(map);
+      }
+    });
+
+    // -------------------------------------------------------
+    // Small helpers
+    // -------------------------------------------------------
+    function makeIcon(color) {
+      return L.divIcon({
+        html: `<div style="
+          background:${color};
+          width:9px; height:9px;
+          border-radius:50%;
+          border:1.5px solid #fff;
+          box-shadow:0 0 6px ${color};
+        "></div>`,
+        iconSize: [12, 12],
+        iconAnchor: [6, 6],
+        className: ''
+      });
+    }
+
+    function makePopup(name, id, lat, lon, alt) {
+      return `
+        <div class="popup-title">${name}</div>
+        <div class="popup-detail"><b>NORAD ID:</b> ${id}</div>
+        <div class="popup-detail"><b>Lat:</b> ${lat.toFixed(2)}°</div>
+        <div class="popup-detail"><b>Lon:</b> ${lon.toFixed(2)}°</div>
+        <div class="popup-detail"><b>Alt:</b> ${Math.round(alt)} km</div>
+        <div class="popup-detail" style="margin-top:6px;font-size:11px;color:#6a7a85;">
+          live position from public TLE
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------
+    // Load one Celestrak group and turn the TLEs into satrecs
+    // -------------------------------------------------------
+    async function loadGroup(groupKey) {
+      const url = `https://celestrak.org/NORAD/elements/gp.php?GROUP=${groupKey}&FORMAT=JSON`;
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const data = await res.json();
+        const list = Array.isArray(data) ? data : [];
+
+        const limit = groups[groupKey].limit;
+        const slice = limit ? list.slice(0, limit) : list;
+
+        const sats = [];
+        for (const item of slice) {
+          try {
+            const satrec = satellite.twoline2satrec(item.TLE_LINE1, item.TLE_LINE2);
+            sats.push({
+              satrec,
+              name: (item.OBJECT_NAME || 'Unknown').trim(),
+              id: item.NORAD_CAT_ID || item.OBJECT_ID || '—'
+            });
+          } catch {
+            // bad TLE, just skip it
+          }
+        }
+
+        satData[groupKey] = sats;
+        return sats.length;
+      } catch (err) {
+        console.warn(`Could not load ${groupKey}:`, err);
+        satData[groupKey] = [];
+        return 0;
+      }
+    }
+
+    // -------------------------------------------------------
+    // Recompute every satellite’s position and redraw markers
+    // -------------------------------------------------------
+    function updatePositions() {
+      const now = new Date();
+
+      for (const groupKey of Object.keys(satData)) {
+        const layer = layers[groupKey];
+        const markers = markersByGroup[groupKey];
+        const icon = makeIcon(groups[groupKey].color);
+
+        // clear previous markers for this group
+        markers.forEach(m => layer.removeLayer(m));
+        markers.length = 0;
+
+        for (const sat of (satData[groupKey] || [])) {
+          try {
+            const pv = satellite.propagate(sat.satrec, now);
+            if (!pv.position) continue;
+
+            const gmst = satellite.gstime(now);
+            const geo = satellite.eciToGeodetic(pv.position, gmst);
+
+            const lat = satellite.degreesLat(geo.latitude);
+            const lon = satellite.degreesLong(geo.longitude);
+            const alt = geo.height;
+
+            if (Number.isNaN(lat) || Number.isNaN(lon)) continue;
+
+            const marker = L.marker([lat, lon], { icon })
+              .bindPopup(makePopup(sat.name, sat.id, lat, lon, alt));
+
+            layer.addLayer(marker);
+            markers.push(marker);
+          } catch {
+            // propagation failed for this one, skip it
+          }
+        }
+      }
+
+      const total = Object.values(satData).reduce((sum, arr) => sum + (arr?.length || 0), 0);
+      document.getElementById('status').textContent = `Live · ${total} satellites`;
+    }
+
+    // -------------------------------------------------------
+    // Build the checkboxes in the sidebar
+    // -------------------------------------------------------
+    function buildToggles() {
+      const container = document.getElementById('toggles');
+
+      for (const key of Object.keys(groups)) {
+        const g = groups[key];
+        const id = `tog-${key}`;
+
+        const row = document.createElement('div');
+        row.className = 'group-toggle';
+        row.innerHTML = `
+          <input type="checkbox" id="${id}" ${g.visible ? 'checked' : ''}>
+          <label for="${id}">${g.name}</label>
+          <span class="count" id="cnt-${key}">…</span>
+        `;
+        container.appendChild(row);
+
+        document.getElementById(id).onchange = (e) => {
+          if (e.target.checked) {
+            map.addLayer(layers[key]);
+          } else {
+            map.removeLayer(layers[key]);
+          }
+        };
+      }
+    }
+
+    // -------------------------------------------------------
+    // Kick everything off
+    // -------------------------------------------------------
+    async function init() {
+      buildToggles();
+      document.getElementById('status').textContent = 'Loading catalog…';
+
+      for (const key of Object.keys(groups)) {
+        const count = await loadGroup(key);
+        const el = document.getElementById(`cnt-${key}`);
+        if (el) el.textContent = count;
+      }
+
+      updatePositions();
+      setInterval(updatePositions, 8000); // gentle refresh
+    }
+
+    init();
+  </script>
 </body>
 </html>
