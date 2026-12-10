@@ -97,9 +97,9 @@
     <header><h1>Webpage Fun</h1><p class="intro">Take a look around my JavaScript projects. Use the arrows or dots to browse, then open any project to try it yourself.</p></header>
 
     <section class="showcase" aria-label="Project slideshow">
-      <div class="showcase-head"><span class="eyebrow" id="slide-category">PROJECT 1 · WEATHER &amp; DATA</span><span class="counter" id="slide-counter">01 / 03</span></div>
+      <div class="showcase-head"><span class="eyebrow" id="slide-category">PROJECT 1 · WEATHER &amp; DATA</span><span class="counter" id="slide-counter">01 / 04</span></div>
       <div class="slides" id="slides" aria-live="polite">
-        <article class="slide active" data-index="0" aria-label="Project 1 of 3: PWS Weather Dashboard">
+        <article class="slide active" data-index="0" aria-label="Project 1 of 4: PWS Weather Dashboard">
           <div class="preview"><iframe src="weather.html" title="Live preview of the PWS Weather Dashboard" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
           <div class="details">
             <div class="eyebrow">WEATHER · LIVE DATA</div>
@@ -111,7 +111,7 @@
             <div class="project-actions"><a class="primary" href="weather.html">Open Weather</a><a href="https://github.com/Morpheoso/idkwhatimdoign/blob/main/weather.html">View source</a></div>
           </div>
         </article>
-        <article class="slide" data-index="1" aria-label="Project 2 of 3: Audio Visualizer" hidden>
+        <article class="slide" data-index="1" aria-label="Project 2 of 4: Audio Visualizer" hidden>
           <div class="preview"><iframe src="about:blank" title="Live preview of the Audio Visualizer" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
           <div class="details">
             <div class="eyebrow">AUDIO · CANVAS ANIMATION</div>
@@ -123,7 +123,7 @@
             <div class="project-actions"><a class="primary" href="audio-visualizer.html">Open Visualizer</a><a href="https://github.com/Morpheoso/idkwhatimdoign/blob/main/audio-visualizer.html">View source</a></div>
           </div>
         </article>
-        <article class="slide" data-index="2" aria-label="Project 3 of 3: Bigfoot Runner" hidden>
+        <article class="slide" data-index="2" aria-label="Project 3 of 4: Bigfoot Runner" hidden>
           <div class="preview"><iframe src="about:blank" title="Live preview of Bigfoot Runner" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
           <div class="details">
             <div class="eyebrow">ARCADE · ENDLESS RUNNER</div>
@@ -135,10 +135,22 @@
             <div class="project-actions"><a class="primary" href="bigfoot-runner.html">Play the Game</a><a href="https://github.com/Morpheoso/idkwhatimdoign/blob/main/bigfoot-runner.html">View source</a></div>
           </div>
         </article>
+        <article class="slide" data-index="3" aria-label="Project 4 of 4: Dark-Knight" hidden>
+          <div class="preview"><iframe src="about:blank" title="Live preview of Dark-Knight" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+          <div class="details">
+            <div class="eyebrow">MAPS · LIVE SATELLITES</div>
+            <h2>Dark-Knight</h2>
+            <p class="description">A zoomable map showing live satellite positions calculated in the browser from public Celestrak TLE data. Stations, Starlink, GPS, weather, and more.</p>
+            <div class="meta"><span class="tag">Leaflet</span><span class="tag">Satellite.js</span><span class="tag">Celestrak TLEs</span><span class="tag">Live positions</span></div>
+            <p class="what-title">JavaScript highlights</p>
+            <ul class="highlights"><li>Fetches public GP/TLE catalogs and propagates orbits client-side.</li><li>Updates marker positions on a timer and supports group filters.</li><li>Click any satellite for NORAD ID, coordinates, and altitude.</li></ul>
+            <div class="project-actions"><a class="primary" href="dark-knight.html">Open Dark-Knight</a><a href="https://github.com/Morpheoso/idkwhatimdoign/blob/main/dark-knight.html">View source</a></div>
+          </div>
+        </article>
       </div>
       <div class="project-nav">
         <div class="nav-left"><button class="control-button" id="previous" type="button" aria-label="Previous project">← Prev</button><button class="control-button" id="autoplay" type="button" aria-pressed="false">Play</button></div>
-        <div class="dots" role="group" aria-label="Choose project"><button class="dot" type="button" aria-label="Show Weather project" aria-current="true"></button><button class="dot" type="button" aria-label="Show Audio Visualizer project" aria-current="false"></button><button class="dot" type="button" aria-label="Show Bigfoot Runner project" aria-current="false"></button></div>
+        <div class="dots" role="group" aria-label="Choose project"><button class="dot" type="button" aria-label="Show Weather project" aria-current="true"></button><button class="dot" type="button" aria-label="Show Audio Visualizer project" aria-current="false"></button><button class="dot" type="button" aria-label="Show Bigfoot Runner project" aria-current="false"></button><button class="dot" type="button" aria-label="Show Dark-Knight project" aria-current="false"></button></div>
         <div class="nav-right"><button class="control-button" id="next" type="button" aria-label="Next project">Next →</button></div>
       </div>
     </section>
@@ -154,8 +166,8 @@
       const previous = document.getElementById("previous");
       const next = document.getElementById("next");
       const autoplay = document.getElementById("autoplay");
-      const previewUrls = ["weather.html", "audio-visualizer.html", "bigfoot-runner.html"];
-      const categories = ["PROJECT 1 · WEATHER & DATA", "PROJECT 2 · AUDIO & VISUALS", "PROJECT 3 · ARCADE GAME"];
+      const previewUrls = ["weather.html", "audio-visualizer.html", "bigfoot-runner.html", "dark-knight.html"];
+      const categories = ["PROJECT 1 · WEATHER & DATA", "PROJECT 2 · AUDIO & VISUALS", "PROJECT 3 · ARCADE GAME", "PROJECT 4 · DARK-KNIGHT"];
       const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
       let index = 0;
       let timer = 0;
