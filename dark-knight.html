@@ -264,7 +264,9 @@
     // Load one Celestrak group and turn the TLEs into satrecs
     // -------------------------------------------------------
     async function loadGroup(groupKey) {
-      const url = `https://celestrak.org/NORAD/elements/gp.php?GROUP=${groupKey}&FORMAT=JSON`;
+      const target = `https://celestrak.org/NORAD/elements/gp.php?GROUP=${groupKey}&FORMAT=JSON`;
+      // Celestrak does not send CORS headers, so we go through a public proxy
+      const url = `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`;
 
       try {
         const res = await fetch(url);
@@ -340,7 +342,12 @@
       }
 
       const total = Object.values(satData).reduce((sum, arr) => sum + (arr?.length || 0), 0);
-      document.getElementById('status').textContent = `Live · ${total} satellites`;
+      const status = document.getElementById('status');
+      if (total === 0) {
+        status.textContent = 'No data yet — proxy may be slow or blocked';
+      } else {
+        status.textContent = `Live · ${total} satellites`;
+      }
     }
 
     // -------------------------------------------------------
