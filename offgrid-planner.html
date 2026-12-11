@@ -381,6 +381,8 @@ out body;`;
       }
       return 0;
     }
+
+    async function loadRealTowers(center, radiusMiles) {
       cellLayer.clearLayers();
       const key = document.getElementById('ocidKey').value.trim();
       if (!key) return 0;
