@@ -40,14 +40,14 @@
     .page {
       width: min(1100px, calc(100% - 32px));
       margin: 0 auto;
-      padding: 24px 0 80px;
+      padding: 16px 0 80px;
       position: relative;
       z-index: 1;
     }
-    .hero-spacer { height: 32vh; }
+    .hero-spacer { height: 0; }
     .bottom-spacer { height: 40vh; }
     @media (max-width: 768px) {
-      .hero-spacer { height: 22vh; }
+      .hero-spacer { height: 0; }
       .bottom-spacer { height: 50vh; }
     }
     .topline {
@@ -185,10 +185,21 @@
     .result-card strong { color: var(--gold); }
     .layer-toggles { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
     .layer-toggles label {
-      display: flex; align-items: center; gap: 6px;
+      display: flex; align-items: center; gap: 8px;
       text-transform: none; letter-spacing: 0;
       font-size: 13px; margin: 0; cursor: pointer;
     }
+    .dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      border: 1.5px solid #fff;
+      flex-shrink: 0;
+    }
+    .dot.cell { background: #63c7e2; }
+    .dot.mesh { background: #7dffb3; }
+    .dot.ham { background: #f472b6; }
+    .dot.radio { background: #fb923c; }
+    .dot.weather { background: #38bdf8; }
     @media (max-width: 900px) {
       #map { height: 55vh; min-height: 380px; }
       .results { width: 200px; }
@@ -224,7 +235,7 @@
       </p>
     </section>
 
-    <div style="height: 36px;"></div>
+    <div style="height: 48vh;"></div>
 
     <div class="layout">
       <aside class="panel controls">
@@ -241,11 +252,11 @@
         <input type="number" id="bankWh" value="1000" min="0" step="100">
 
         <div class="layer-toggles">
-          <label><input type="checkbox" id="showCells" checked> Cell towers</label>
-          <label><input type="checkbox" id="showMesh" checked> Meshtastic nodes</label>
-          <label><input type="checkbox" id="showHam" checked> HAM repeaters</label>
-          <label><input type="checkbox" id="showRadioTowers" checked> Radio / comm towers</label>
-          <label><input type="checkbox" id="showWeather" checked> Weather stations</label>
+          <label><input type="checkbox" id="showCells" checked> <span class="dot cell"></span> Cell towers</label>
+          <label><input type="checkbox" id="showMesh" checked> <span class="dot mesh"></span> Meshtastic nodes</label>
+          <label><input type="checkbox" id="showHam" checked> <span class="dot ham"></span> HAM repeaters</label>
+          <label><input type="checkbox" id="showRadioTowers" checked> <span class="dot radio"></span> Radio / comm towers</label>
+          <label><input type="checkbox" id="showWeather" checked> <span class="dot weather"></span> Weather stations</label>
         </div>
 
         <button class="action" id="calcBtn">Analyze Point</button>
@@ -630,7 +641,6 @@ out body;`;
           <strong>${radioTowers}</strong> radio / comm towers<br>
           <strong>${weather}</strong> weather stations
         </div>
-        <div class="result-card">Click markers for details. Colors: green/yellow = Meshtastic, pink = HAM, orange = radio towers, blue = weather.</div>
       `;
     }
 
