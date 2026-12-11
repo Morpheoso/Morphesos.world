@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="1969 Jeep Wagoneer tech projects — dashboard rewire and dashboard refurbish.">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#050609">
+  <title>1969 Jeep Wagoneer | Morpheoso</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --cyan: #63c7e2;
+      --gold: #ffd84d;
+      --muted: #a4b2be;
+      --line: rgb(99 199 226 / 28%);
+      --panel: rgb(7 14 23 / 72%);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100vh; }
+    body {
+      color: #f4fbfc;
+      background: #050609;
+      position: relative;
+      overflow-x: hidden;
+    }
+    .bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background-image: url("photos/tech/bg-rear-warm.jpg");
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-attachment: fixed;
+    }
+    .bg-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background: linear-gradient(180deg, rgb(5 6 9 / 30%) 0%, rgb(5 6 9 / 50%) 40%, rgb(5 6 9 / 65%) 100%);
+    }
+    .page {
+      width: min(1080px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 24px 0 80px;
+      position: relative;
+      z-index: 1;
+    }
+    .topline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--gold);
+      font: 700 12px ui-monospace, SFMono-Regular, Consolas, monospace;
+      letter-spacing: .14em;
+    }
+    .brand-mark {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border: 1px solid var(--cyan);
+      border-radius: 50%;
+      color: var(--cyan);
+      font-size: 14px;
+    }
+    .back-link {
+      min-height: 42px;
+      display: inline-flex;
+      align-items: center;
+      padding: 0 14px;
+      border: 1px solid rgb(99 199 226 / 52%);
+      border-radius: 5px;
+      background: rgb(7 21 38 / 90%);
+      color: #f4fbfc;
+      text-decoration: none;
+      font-size: 14px;
+      transition: background 140ms ease;
+    }
+    .back-link:hover { background: rgb(18 50 77 / 95%); }
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(36px, 6.5vw, 58px);
+      line-height: 1.05;
+      letter-spacing: .02em;
+      text-shadow: 0 2px #07101b, 0 0 18px rgb(99 199 226 / 25%);
+    }
+    .subtitle {
+      margin: 0 0 36px;
+      color: #c4d3dc;
+      font-size: 17px;
+      line-height: 1.5;
+      max-width: 680px;
+    }
+    .project-window {
+      background: var(--panel);
+      border: 1px solid rgb(99 199 226 / 38%);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 24px 70px rgb(0 0 0 / 50%), 0 0 30px rgb(43 143 177 / 10%);
+      backdrop-filter: blur(10px);
+      margin-bottom: 32px;
+    }
+    .project-head {
+      padding: 18px 22px 14px;
+      border-bottom: 1px solid var(--line);
+      background: rgb(7 13 22 / 55%);
+    }
+    .project-head h2 {
+      margin: 0 0 6px;
+      font-size: clamp(22px, 4vw, 28px);
+      letter-spacing: .02em;
+      color: #fff;
+    }
+    .project-head p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.45;
+    }
+    .window-body {
+      padding: 18px 22px 22px;
+    }
+    .gallery-main {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16/10;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid rgb(99 199 226 / 30%);
+      background: #050a12;
+      margin-bottom: 12px;
+    }
+    .gallery-main img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: opacity 0.35s ease;
+    }
+    .gallery-thumbs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--cyan) transparent;
+    }
+    .gallery-thumbs::-webkit-scrollbar { height: 6px; }
+    .gallery-thumbs::-webkit-scrollbar-thumb { background: var(--cyan); border-radius: 3px; }
+    .thumb {
+      flex: 0 0 72px;
+      height: 54px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 2px solid transparent;
+      cursor: pointer;
+      opacity: 0.65;
+      transition: opacity 0.15s, border-color 0.15s, transform 0.15s;
+    }
+    .thumb:hover, .thumb.active {
+      opacity: 1;
+      border-color: var(--cyan);
+      transform: scale(1.05);
+    }
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .description {
+      margin-top: 18px;
+      color: #c9d6de;
+      line-height: 1.65;
+      font-size: 15.5px;
+    }
+    .description p { margin: 0 0 14px; }
+    .description strong { color: #e8f0f4; }
+    @media (max-width: 640px) {
+      h1 { font-size: 34px; }
+      .project-head { padding: 14px 16px 10px; }
+      .window-body { padding: 14px 16px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-layer"></div>
+  <div class="bg-overlay"></div>
+
+  <div class="page">
+    <div class="topline">
+      <div class="brand">
+        <div class="brand-mark">M</div>
+        MORPHEOSO
+      </div>
+      <a class="back-link" href="index.html">← Back home</a>
+    </div>
+
+    <h1>1969 Jeep Wagoneer</h1>
+    <p class="subtitle">Tech projects on the Wagoneer — wiring, electronics, and dashboard work. Showing the process and the details.</p>
+
+    <!-- Project 1: Dashboard Rewire -->
+    <div class="project-window">
+      <div class="project-head">
+        <h2>Dashboard Rewire</h2>
+        <p>Original 1969 factory harness — brittle insulation, corrosion, and years of patches that made a clean, safe rewire necessary.</p>
+      </div>
+      <div class="window-body">
+        <div class="gallery-main">
+          <img id="main-rewire" src="photos/tech/dash/IMG_1109.jpg" alt="Dashboard wiring overview">
+        </div>
+        <div class="gallery-thumbs" id="thumbs-rewire"></div>
+        <div class="description">
+          <p>The 1969 Wagoneer still had its original factory wiring when this project started. After more than fifty years that harness has the usual problems that come with age: insulation that has gone hard and brittle, corrosion at every connector and ground point, and circuits that have been patched, spliced, and “fixed” so many times that tracing a single wire becomes a guessing game.</p>
+          <p>Each previous owner or shop added their own layer—extra tape, butt connectors, random wire colors, and temporary jumps that never got cleaned up. The result is a nest that is hard to make safe. A single intermittent short or bad ground can take hours to find, and the old insulation is one heat cycle or vibration away from cracking and causing a real fire risk.</p>
+          <p>The goal of this rewire is to strip out the patched mess, document what is actually still needed for the LS swap and modern electronics, and build a clean, labeled, properly fused harness that can be trusted on the trail or the highway.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Project 2: Refurbish Dashboard -->
+    <div class="project-window">
+      <div class="project-head">
+        <h2>Refurbish Dashboard</h2>
+        <p>Someone hand-rolled white paint over the dash. Years of extra holes for gauges and mounts were welded and patched back solid.</p>
+      </div>
+      <div class="window-body">
+        <div class="gallery-main">
+          <img id="main-refurb" src="photos/tech/dash-refurb/IMG_1471.jpg" alt="Refurbished dashboard shell">
+        </div>
+        <div class="gallery-thumbs" id="thumbs-refurb"></div>
+        <div class="description">
+          <p>The dash had been painted white with a hand roller — thick, uneven, and full of texture that didn’t belong on a clean interior. Under the paint were years of extra holes drilled for gauges, mounts, switches, and whatever else previous owners decided they needed.</p>
+          <p>Those holes were welded shut and the metal was patched and ground smooth so the structure is solid again. The goal is a clean, original-looking dash shell that can take a proper finish instead of another layer of rolled-on paint.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function makeGallery(mainId, thumbsId, photos) {
+      const mainImg = document.getElementById(mainId);
+      const thumbsEl = document.getElementById(thumbsId);
+      let current = 0;
+      let timer;
+
+      function show(index) {
+        current = index;
+        mainImg.style.opacity = 0;
+        setTimeout(() => {
+          mainImg.src = photos[index].src;
+          mainImg.alt = photos[index].alt;
+          mainImg.style.opacity = 1;
+        }, 180);
+        thumbsEl.querySelectorAll(".thumb").forEach((t, i) => {
+          t.classList.toggle("active", i === index);
+        });
+      }
+
+      function next() {
+        show((current + 1) % photos.length);
+      }
+
+      function startCycle() {
+        clearInterval(timer);
+        timer = setInterval(next, 4500);
+      }
+
+      photos.forEach((p, i) => {
+        const thumb = document.createElement("div");
+        thumb.className = "thumb" + (i === 0 ? " active" : "");
+        thumb.innerHTML = `<img src="${p.src}" alt="">`;
+        thumb.onclick = () => {
+          show(i);
+          startCycle();
+        };
+        thumbsEl.appendChild(thumb);
+      });
+
+      mainImg.style.transition = "opacity 0.35s ease";
+      startCycle();
+    }
+
+    makeGallery("main-rewire", "thumbs-rewire", [
+      { src: "photos/tech/dash/IMG_1109.jpg", alt: "Wide view of the gutted dash and harness" },
+      { src: "photos/tech/dash/IMG_1104.jpg", alt: "Firewall area before insulation" },
+      { src: "photos/tech/dash/IMG_1105.jpg", alt: "Kilmat sound deadening applied to firewall" },
+      { src: "photos/tech/dash/IMG_0713.jpg", alt: "Under-dash HVAC box and remaining wiring" },
+      { src: "photos/tech/dash/IMG_0765.jpg", alt: "Labeled wires being sorted" },
+      { src: "photos/tech/dash/IMG_6341.jpg", alt: "Interior with dash removed" },
+      { src: "photos/tech/dash/IMG_6342.jpg", alt: "Cowl and wiper area" },
+      { src: "photos/tech/dash/IMG_6345.jpg", alt: "Column and gauge wiring detail" }
+    ]);
+
+    makeGallery("main-refurb", "thumbs-refurb", [
+      { src: "photos/tech/dash-refurb/IMG_1471.jpg", alt: "Finished dash shell" },
+      { src: "photos/tech/dash-refurb/IMG_1472.jpg", alt: "Close-up of dash openings" },
+      { src: "photos/tech/dash-refurb/IMG_1473.jpg", alt: "Speaker grille and Jeep emblem" },
+      { src: "photos/tech/dash-refurb/IMG_1538.jpg", alt: "Dash underside with Kilmat" },
+      { src: "photos/tech/dash-refurb/IMG_6328.jpg", alt: "Dash shell being worked on" },
+      { src: "photos/tech/dash-refurb/IMG_6331.jpg", alt: "Welding and grinding area" },
+      { src: "photos/tech/dash-refurb/IMG_6339.jpg", alt: "Metal work in progress" },
+      { src: "photos/tech/dash-refurb/IMG_6340.jpg", alt: "Patched holes and ground metal" },
+      { src: "photos/tech/dash-refurb/IMG_0317.jpg", alt: "Primed dash shell" },
+      { src: "photos/tech/dash-refurb/IMG_0318.jpg", alt: "Primed dash from the side" },
+      { src: "photos/tech/dash-refurb/IMG_0320.jpg", alt: "Primed dash ready for finish" }
+    ]);
+  </script>
+</body>
+</html>
