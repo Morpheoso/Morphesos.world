@@ -99,23 +99,18 @@
       color: #d6e4ea;
     }
     .layout {
-      display: grid;
-      grid-template-columns: 300px 1fr;
-      gap: 16px;
-      align-items: start;
-    }
-    @media (max-width: 900px) {
-      .layout { grid-template-columns: 1fr; }
+      display: block;
     }
     #map {
-      height: 68vh;
-      min-height: 480px;
+      height: 78vh;
+      min-height: 520px;
       border-radius: 16px;
       overflow: hidden;
       border: 1px solid rgb(99 199 226 / 40%);
       box-shadow: 0 20px 60px rgb(0 0 0 / 45%);
       cursor: crosshair;
       background: #0a1018;
+      position: relative;
     }
     #map .leaflet-tile-pane {
       filter: invert(1) hue-rotate(180deg) saturate(0.75) brightness(0.9) contrast(1.08);
@@ -125,9 +120,63 @@
       top: 12px;
       right: 12px;
       width: 260px;
-      max-height: calc(100% - 24px);
+      max-height: calc(100% - 80px);
       z-index: 500;
       background: rgb(7 14 23 / 78%);
+    }
+    .controls {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      width: 280px;
+      max-height: calc(100% - 80px);
+      z-index: 500;
+      overflow-y: auto;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    .controls.hidden {
+      transform: translateX(-110%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .toggle-controls {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 510;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: rgb(7 14 23 / 80%);
+      color: var(--gold);
+      font-size: 13px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+    .legend {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      z-index: 500;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 10px 12px;
+      background: rgb(7 14 23 / 78%);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      backdrop-filter: blur(8px);
+      font-size: 12px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    @media (max-width: 900px) {
+      #map { height: 70vh; min-height: 420px; }
+      .results { width: 180px; }
+      .controls { width: 240px; }
     }
     .panel {
       background: var(--panel);
@@ -145,7 +194,6 @@
       letter-spacing: .04em;
       color: var(--gold);
     }
-    .controls { position: sticky; top: 16px; }
     label {
       display: block;
       margin: 10px 0 4px;
@@ -238,38 +286,47 @@
     <div style="height: 48vh;"></div>
 
     <div class="layout">
-      <aside class="panel controls">
-        <h2>Service & Power</h2>
-        <label>Search radius (miles)</label>
-        <input type="number" id="radius" value="25" min="1" max="100" step="1">
-        <label>OpenCellID API key (optional, for real towers)</label>
-        <input type="password" id="ocidKey" placeholder="Get free key at opencellid.org" value="">
-        <label>Solar array (watts)</label>
-        <input type="number" id="solarWatts" value="200" min="0" step="50">
-        <label>Daily power draw (Wh)</label>
-        <input type="number" id="drawWh" value="400" min="50" step="50">
-        <label>Power bank capacity (Wh)</label>
-        <input type="number" id="bankWh" value="1000" min="0" step="100">
-
-        <div class="layer-toggles">
-          <label><input type="checkbox" id="showCells" checked> <span class="dot cell"></span> Cell towers</label>
-          <label><input type="checkbox" id="showMesh" checked> <span class="dot mesh"></span> Meshtastic nodes</label>
-          <label><input type="checkbox" id="showHam" checked> <span class="dot ham"></span> HAM repeaters</label>
-          <label><input type="checkbox" id="showRadioTowers" checked> <span class="dot radio"></span> Radio / comm towers</label>
-          <label><input type="checkbox" id="showWeather" checked> <span class="dot weather"></span> Weather stations</label>
-        </div>
-
-        <button class="action" id="calcBtn">Analyze Point</button>
-        <p style="font-size:12px; color:var(--muted); margin-top:10px;">Click once on the map to set your location and draw the service radius.</p>
-      </aside>
-
       <div id="map">
+        <button class="toggle-controls" id="toggleControls">☰ Power</button>
+        <aside class="panel controls" id="controlsPanel">
+          <h2>Service & Power</h2>
+          <label>Search radius (miles)</label>
+          <input type="number" id="radius" value="25" min="1" max="100" step="1">
+          <label>OpenCellID API key (optional, for real towers)</label>
+          <input type="password" id="ocidKey" placeholder="Get free key at opencellid.org" value="">
+          <label>Solar array (watts)</label>
+          <input type="number" id="solarWatts" value="200" min="0" step="50">
+          <label>Daily power draw (Wh)</label>
+          <input type="number" id="drawWh" value="400" min="50" step="50">
+          <label>Power bank capacity (Wh)</label>
+          <input type="number" id="bankWh" value="1000" min="0" step="100">
+
+          <div class="layer-toggles">
+            <label><input type="checkbox" id="showCells" checked> <span class="dot cell"></span> Cell towers</label>
+            <label><input type="checkbox" id="showMesh" checked> <span class="dot mesh"></span> Meshtastic nodes</label>
+            <label><input type="checkbox" id="showHam" checked> <span class="dot ham"></span> HAM repeaters</label>
+            <label><input type="checkbox" id="showRadioTowers" checked> <span class="dot radio"></span> Radio / comm towers</label>
+            <label><input type="checkbox" id="showWeather" checked> <span class="dot weather"></span> Weather stations</label>
+          </div>
+
+          <button class="action" id="calcBtn">Analyze Point</button>
+          <p style="font-size:12px; color:var(--muted); margin-top:10px;">Click once on the map to set your location and draw the service radius.</p>
+        </aside>
+
         <aside class="panel results">
           <h2>At This Spot</h2>
           <div id="resultsContent">
             <div class="result-card">Click a point on the map.</div>
           </div>
         </aside>
+
+        <div class="legend">
+          <div class="legend-item"><span class="dot cell"></span> Cell</div>
+          <div class="legend-item"><span class="dot mesh"></span> Mesh</div>
+          <div class="legend-item"><span class="dot ham"></span> HAM</div>
+          <div class="legend-item"><span class="dot radio"></span> Radio</div>
+          <div class="legend-item"><span class="dot weather"></span> Weather</div>
+        </div>
       </div>
     </div>
 
@@ -702,6 +759,11 @@ out body;`;
 
     document.getElementById('radius').oninput = updateRadius;
 
+    document.getElementById('toggleControls').onclick = () => {
+      const panel = document.getElementById('controlsPanel');
+      panel.classList.toggle('hidden');
+    };
+
     document.getElementById('showCells').onchange = (e) =>
       e.target.checked ? cellLayer.addTo(map) : map.removeLayer(cellLayer);
     document.getElementById('showMesh').onchange = (e) =>
@@ -777,3 +839,4 @@ out body;`;
   </script>
 </body>
 </html>
+
