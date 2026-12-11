@@ -62,13 +62,26 @@
     .back-link:hover { background: rgb(20 30 40 / 80%); }
     #map {
       position: absolute;
-      top: 0; left: 0; right: 0; bottom: 0;
+      top: 70px;
+      left: 320px;
+      right: 16px;
+      bottom: 16px;
       z-index: 10;
-      height: 100vh;
-      width: 100vw;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgb(99 199 226 / 40%);
+      box-shadow: 0 20px 60px rgb(0 0 0 / 50%);
       cursor: crosshair;
     }
-    .bg-layer, .bg-overlay { pointer-events: none; z-index: 0; }
+    .results {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 280px;
+      max-height: calc(100% - 24px);
+      z-index: 20;
+      background: rgb(7 14 23 / 72%);
+    }
     .panel {
       position: absolute; z-index: 800;
       background: var(--panel);
@@ -133,9 +146,21 @@
       text-transform: none; letter-spacing: 0;
       font-size: 13px; margin: 0; cursor: pointer;
     }
-    @media (max-width: 700px) {
-      .controls { top: auto; bottom: 16px; left: 10px; right: 10px; width: auto; max-height: 42vh; }
-      .results { top: 70px; left: 10px; right: 10px; width: auto; max-height: 32vh; }
+    @media (max-width: 900px) {
+      #map {
+        top: 70px;
+        left: 10px;
+        right: 10px;
+        bottom: 48vh;
+        border-radius: 12px;
+      }
+      .results {
+        top: 8px;
+        right: 8px;
+        width: 220px;
+        max-height: 40%;
+      }
+      .controls { top: auto; bottom: 10px; left: 10px; right: 10px; width: auto; max-height: 46vh; }
     }
   </style>
 </head>
@@ -150,7 +175,14 @@
     <a class="back-link" href="index.html">← Home</a>
   </header>
 
-  <div id="map"></div>
+  <div id="map">
+    <aside class="panel results">
+      <h2>At This Spot</h2>
+      <div id="resultsContent">
+        <div class="result-card">Click a point on the map.</div>
+      </div>
+    </aside>
+  </div>
 
   <aside class="panel controls">
     <h2>Service & Power</h2>
@@ -175,13 +207,6 @@
 
     <button class="action" id="calcBtn">Analyze Point</button>
     <p style="font-size:12px; color:var(--muted); margin-top:10px;">Click once on the map to set your location and draw the service radius.</p>
-  </aside>
-
-  <aside class="panel results">
-    <h2>At This Spot</h2>
-    <div id="resultsContent">
-      <div class="result-card">Click a point on the map.</div>
-    </div>
   </aside>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
