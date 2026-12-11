@@ -35,6 +35,13 @@
       background-repeat: no-repeat;
       background-attachment: fixed;
     }
+    @media (max-width: 768px) {
+      .bg-layer {
+        background-attachment: scroll;
+        background-position: center 35%;
+        background-size: cover;
+      }
+    }
     .bg-overlay {
       position: fixed;
       inset: 0;
@@ -50,6 +57,11 @@
     }
     .hero-spacer {
       height: 55vh;
+    }
+    @media (max-width: 768px) {
+      .hero-spacer {
+        height: 40vh;
+      }
     }
     .topline {
       display: flex;
