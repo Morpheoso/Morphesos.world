@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Personal offgrid service radius planner — cell towers, Meshtastic nodes, and net-zero solar.">
+  <meta name="theme-color" content="#050609">
+  <title>Offgrid Service Radius · Morpheoso</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --cyan: #63c7e2;
+      --gold: #ffd84d;
+      --muted: #a4b2be;
+      --line: rgb(99 199 226 / 28%);
+      --panel: rgb(7 14 23 / 62%);
+      --warm-glow: rgb(255 160 80 / 18%);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100vh; height: 100%; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #f4fbfc;
+      background: #050609;
+      overflow: hidden;
+    }
+    .bg-layer { position: fixed; inset: 0; z-index: -2; }
+    .bg-layer img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      object-position: center 35%;
+    }
+    .bg-overlay {
+      position: fixed; inset: 0; z-index: -1;
+      background:
+        linear-gradient(180deg, rgb(5 6 9 / 25%) 0%, rgb(5 6 9 / 45%) 50%, rgb(5 6 9 / 60%) 100%),
+        radial-gradient(ellipse at 30% 40%, var(--warm-glow), transparent 55%);
+    }
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 20px;
+      background: linear-gradient(180deg, rgb(5 6 9 / 75%), transparent);
+      backdrop-filter: blur(6px);
+    }
+    .brand {
+      color: var(--gold);
+      font: 700 12px ui-monospace, SFMono-Regular, Consolas, monospace;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+    .back-link {
+      padding: 8px 16px;
+      border: 1px solid rgb(255 216 77 / 40%);
+      border-radius: 20px;
+      background: rgb(7 14 23 / 60%);
+      color: var(--gold);
+      text-decoration: none;
+      font-size: 13px;
+    }
+    .back-link:hover { background: rgb(20 30 40 / 80%); }
+    #map {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      z-index: 10;
+      height: 100vh;
+      width: 100vw;
+      cursor: crosshair;
+    }
+    .bg-layer, .bg-overlay { pointer-events: none; z-index: 0; }
+    .panel {
+      position: absolute; z-index: 800;
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 0 20px 60px rgb(0 0 0 / 45%);
+      padding: 16px;
+      color: #e8f0f4;
+      max-height: calc(100vh - 100px);
+      overflow-y: auto;
+    }
+    .panel h2 {
+      margin: 0 0 12px;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: .04em;
+      color: var(--gold);
+    }
+    .controls { top: 72px; left: 16px; width: 300px; }
+    .results { top: 72px; right: 16px; width: 300px; }
+    label {
+      display: block;
+      margin: 10px 0 4px;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: .05em;
+      text-transform: uppercase;
+    }
+    input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid rgb(99 199 226 / 35%);
+      border-radius: 8px;
+      background: rgb(5 10 16 / 70%);
+      color: #fff;
+      font-size: 14px;
+    }
+    button.action {
+      width: 100%;
+      margin-top: 12px;
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #3a8fa8, #2a6d82);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.action:hover { filter: brightness(1.1); }
+    .result-card {
+      margin: 10px 0;
+      padding: 10px 12px;
+      background: rgb(0 0 0 / 25%);
+      border-radius: 8px;
+      border-left: 3px solid var(--cyan);
+    }
+    .result-card strong { color: var(--gold); }
+    .layer-toggles { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .layer-toggles label {
+      display: flex; align-items: center; gap: 6px;
+      text-transform: none; letter-spacing: 0;
+      font-size: 13px; margin: 0; cursor: pointer;
+    }
+    @media (max-width: 700px) {
+      .controls { top: auto; bottom: 16px; left: 10px; right: 10px; width: auto; max-height: 42vh; }
+      .results { top: 70px; left: 10px; right: 10px; width: auto; max-height: 32vh; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-layer">
+    <img src="photos/tech/bg-front-warm.jpg" alt="">
+  </div>
+  <div class="bg-overlay"></div>
+
+  <header class="topbar">
+    <div class="brand">Service Radius</div>
+    <a class="back-link" href="index.html">← Home</a>
+  </header>
+
+  <div id="map"></div>
+
+  <aside class="panel controls">
+    <h2>Service & Power</h2>
+    <label>Search radius (miles)</label>
+    <input type="number" id="radius" value="25" min="1" max="100" step="1">
+    <label>OpenCellID API key (optional, for real towers)</label>
+    <input type="password" id="ocidKey" placeholder="Get free key at opencellid.org" value="">
+    <label>Solar array (watts)</label>
+    <input type="number" id="solarWatts" value="200" min="0" step="50">
+    <label>Daily power draw (Wh)</label>
+    <input type="number" id="drawWh" value="400" min="50" step="50">
+    <label>Power bank capacity (Wh)</label>
+    <input type="number" id="bankWh" value="1000" min="0" step="100">
+
+    <div class="layer-toggles">
+      <label><input type="checkbox" id="showCells" checked> Cell towers</label>
+      <label><input type="checkbox" id="showMesh" checked> Meshtastic nodes</label>
+      <label><input type="checkbox" id="showHam" checked> HAM repeaters</label>
+      <label><input type="checkbox" id="showRadioTowers" checked> Radio / comm towers</label>
+      <label><input type="checkbox" id="showWeather" checked> Weather stations</label>
+    </div>
+
+    <button class="action" id="calcBtn">Analyze Point</button>
+    <p style="font-size:12px; color:var(--muted); margin-top:10px;">Click once on the map to set your location and draw the service radius.</p>
+  </aside>
+
+  <aside class="panel results">
+    <h2>At This Spot</h2>
+    <div id="resultsContent">
+      <div class="result-card">Click a point on the map.</div>
+    </div>
+  </aside>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const map = L.map('map', { zoomControl: false }).setView([44.81, -91.5], 9);
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+    L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+      attribution: 'Map data: &copy; OpenStreetMap, SRTM | Style: &copy; OpenTopoMap',
+      maxZoom: 17
+    }).addTo(map);
+
+    const cellLayer = L.layerGroup().addTo(map);
+    const meshLayer = L.layerGroup().addTo(map);
+    const hamLayer = L.layerGroup().addTo(map);
+    const radioTowerLayer = L.layerGroup().addTo(map);
+    const weatherLayer = L.layerGroup().addTo(map);
+
+    function milesToMeters(miles) {
+      return miles * 1609.344;
+    }
+
+    function distanceMiles(a, b) {
+      const R = 3958.8;
+      const dLat = (b.lat - a.lat) * Math.PI / 180;
+      const dLng = (b.lng - a.lng) * Math.PI / 180;
+      const lat1 = a.lat * Math.PI / 180;
+      const lat2 = b.lat * Math.PI / 180;
+      const x = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+      return 2 * R * Math.asin(Math.sqrt(x));
+    }
+
+    function getBBox(center, radiusMiles) {
+      const latDelta = radiusMiles / 69;
+      const lngDelta = radiusMiles / (69 * Math.cos(center.lat * Math.PI / 180));
+      return {
+        latmin: center.lat - latDelta,
+        lonmin: center.lng - lngDelta,
+        latmax: center.lat + latDelta,
+        lonmax: center.lng + lngDelta
+      };
+    }
+
+    async function loadHamRepeaters(center, radiusMiles) {
+      hamLayer.clearLayers();
+      const radiusKm = Math.round(radiusMiles * 1.60934);
+      const target = `https://bg7bag.com/wp-json/bg7bag/v1/repeaters?lat=${center.lat}&lon=${center.lng}&radius=${radiusKm}&limit=100`;
+      const urls = [
+        target,
+        `https://corsproxy.io/?${encodeURIComponent(target)}`,
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`
+      ];
+      for (const url of urls) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const data = await res.json();
+          const results = data.results || [];
+          let count = 0;
+          results.forEach(rep => {
+            const lat = rep.latitude;
+            const lon = rep.longitude;
+            if (lat == null || lon == null) return;
+            const pt = L.latLng(Number(lat), Number(lon));
+            const dist = distanceMiles(center, pt);
+            if (dist > radiusMiles) return;
+            count++;
+            const popup = `
+              <strong>${rep.callsign || "HAM Repeater"}</strong><br>
+              Band: ${rep.band || "?"}<br>
+              Output: ${rep.outputFrequency || "?"} MHz<br>
+              Offset: ${rep.offsetSign || ""}${rep.offset || "?"}<br>
+              Tone: ${rep.ctcssTx || rep.ctcssRx || "?"}<br>
+              Distance: ${dist.toFixed(1)} mi<br>
+              ${rep.nearestCity ? "Near: " + rep.nearestCity + "<br>" : ""}
+              Status: ${rep.isOperational ? "Operational" : "Unknown"}
+            `;
+            L.marker(pt, {
+              icon: L.divIcon({
+                className: "",
+                html: '<div style="background:#f472b6;width:12px;height:12px;border-radius:2px;border:2px solid #fff;transform:rotate(45deg);"></div>',
+                iconSize: [12, 12]
+              })
+            }).bindPopup(popup).addTo(hamLayer);
+          });
+          if (count > 0) return count;
+        } catch (e) {
+          console.warn("HAM attempt failed", url, e);
+        }
+      }
+      return 0;
+    }
+
+    async function loadRadioTowers(center, radiusMiles) {
+      radioTowerLayer.clearLayers();
+      const bbox = getBBox(center, radiusMiles);
+      const query = `[out:json][timeout:25];
+(
+  node["man_made"="tower"]["communication:radio"](${bbox.latmin},${bbox.lonmin},${bbox.latmax},${bbox.lonmax});
+  node["man_made"="mast"]["communication:radio"](${bbox.latmin},${bbox.lonmin},${bbox.latmax},${bbox.lonmax});
+  node["tower:type"="communication"](${bbox.latmin},${bbox.lonmin},${bbox.latmax},${bbox.lonmax});
+);
+out body;`;
+      const target = `https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`;
+      const urls = [
+        target,
+        `https://corsproxy.io/?${encodeURIComponent(target)}`
+      ];
+      for (const url of urls) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const data = await res.json();
+          const elements = data.elements || [];
+          let count = 0;
+          elements.forEach(el => {
+            if (el.lat == null || el.lon == null) return;
+            const pt = L.latLng(el.lat, el.lon);
+            const dist = distanceMiles(center, pt);
+            if (dist > radiusMiles) return;
+            count++;
+            const name = el.tags?.name || el.tags?.["communication:radio"] || "Radio tower";
+            const operator = el.tags?.operator || "";
+            const popup = `
+              <strong>${name}</strong><br>
+              Type: ${el.tags?.["tower:type"] || "communication"}<br>
+              ${operator ? "Operator: " + operator + "<br>" : ""}
+              Distance: ${dist.toFixed(1)} mi<br>
+              <small>OpenStreetMap</small>
+            `;
+            L.circleMarker(pt, {
+              radius: 5,
+              color: "#fff",
+              fillColor: "#fb923c",
+              fillOpacity: 0.9,
+              weight: 1
+            }).bindPopup(popup).addTo(radioTowerLayer);
+          });
+          if (count > 0) return count;
+        } catch (e) {
+          console.warn("Radio tower attempt failed", url, e);
+        }
+      }
+      return 0;
+    }
+
+    async function loadWeatherStations(center, radiusMiles) {
+      weatherLayer.clearLayers();
+      const target = `https://api.weather.gov/points/${center.lat},${center.lng}`;
+      const urls = [
+        target,
+        `https://corsproxy.io/?${encodeURIComponent(target)}`
+      ];
+      for (const url of urls) {
+        try {
+          const res = await fetch(url, {
+            headers: { "User-Agent": "MorpheosoOffgridPlanner/1.0 (personal tool)" }
+          });
+          if (!res.ok) continue;
+          const data = await res.json();
+          const stationsUrl = data.properties?.observationStations;
+          if (!stationsUrl) continue;
+          const sRes = await fetch(stationsUrl, {
+            headers: { "User-Agent": "MorpheosoOffgridPlanner/1.0 (personal tool)" }
+          });
+          if (!sRes.ok) continue;
+          const sData = await sRes.json();
+          const features = sData.features || [];
+          let count = 0;
+          features.slice(0, 15).forEach(f => {
+            const coords = f.geometry?.coordinates;
+            if (!coords) return;
+            const pt = L.latLng(coords[1], coords[0]);
+            const dist = distanceMiles(center, pt);
+            if (dist > radiusMiles * 1.5) return;
+            count++;
+            const props = f.properties || {};
+            const popup = `
+              <strong>${props.name || props.stationIdentifier || "Weather station"}</strong><br>
+              ID: ${props.stationIdentifier || "?"}<br>
+              Distance: ${dist.toFixed(1)} mi<br>
+              Elevation: ${props.elevation?.value ? Math.round(props.elevation.value) + " m" : "?"}<br>
+              <small>NWS / NOAA</small>
+            `;
+            L.marker(pt, {
+              icon: L.divIcon({
+                className: "",
+                html: '<div style="background:#38bdf8;width:12px;height:12px;border-radius:50%;border:2px solid #fff;"></div>',
+                iconSize: [12, 12]
+              })
+            }).bindPopup(popup).addTo(weatherLayer);
+          });
+          if (count > 0) return count;
+        } catch (e) {
+          console.warn("Weather stations attempt failed", url, e);
+        }
+      }
+      return 0;
+    }
+      cellLayer.clearLayers();
+      const key = document.getElementById('ocidKey').value.trim();
+      if (!key) return 0;
+      const bbox = getBBox(center, radiusMiles);
+      const target = `https://opencellid.org/cell/getInArea?key=${encodeURIComponent(key)}&BBOX=${bbox.latmin},${bbox.lonmin},${bbox.latmax},${bbox.lonmax}&format=json&limit=100`;
+      const urls = [
+        target,
+        `https://corsproxy.io/?${encodeURIComponent(target)}`,
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`
+      ];
+      for (const url of urls) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const data = await res.json();
+          const cells = data.cells || [];
+          let count = 0;
+          cells.forEach(cell => {
+            const lat = cell.lat ?? cell.latitude;
+            const lon = cell.lon ?? cell.longitude;
+            if (lat == null || lon == null) return;
+            const pt = L.latLng(Number(lat), Number(lon));
+            const dist = distanceMiles(center, pt);
+            if (dist > radiusMiles) return;
+            count++;
+            const radio = cell.radio || "unknown";
+            const popup = `
+              <strong>Cell ${cell.cellid || ""}</strong><br>
+              Radio: ${radio}<br>
+              MCC/MNC: ${cell.mcc || "?"}/${cell.mnc || "?"}<br>
+              Distance: ${dist.toFixed(1)} mi<br>
+              Range: ${cell.range || "?"} m<br>
+              Samples: ${cell.samples || "?"}
+            `;
+            L.circleMarker(pt, {
+              radius: 6,
+              color: "#fff",
+              fillColor: "#63c7e2",
+              fillOpacity: 0.9,
+              weight: 2
+            }).bindPopup(popup).addTo(cellLayer);
+          });
+          if (count > 0) return count;
+        } catch (e) {
+          console.warn("Tower attempt failed", url, e);
+        }
+      }
+      return 0;
+    }
+
+    // Real nearby Meshtastic nodes (snapshot, used when live fetch is blocked)
+    const EMBEDDED_NODES = [{"n":"East Metro/West WI Gateway","la":45.0134,"ln":-92.76948,"r":"ROUTER","b":101,"h":"STATION_G2"},{"n":"RockManHQ","la":45.06583,"ln":-92.82191,"r":"CLIENT","b":null,"h":"STATION_G2"},{"n":"Kowalski's Woodbury","la":44.90854,"ln":-92.92677,"r":"CLIENT_BASE","b":null,"h":"STATION_G2"},{"n":"SSP Gateway SE","la":44.86267,"ln":-93.02508,"r":"CLIENT","b":null,"h":"XIAO_NRF52_KIT"},{"n":"US Patriot","la":44.84956,"ln":-93.03163,"r":"CLIENT","b":null,"h":"NRF52_UNKNOWN"},{"n":"Grey Ghost","la":44.84956,"ln":-93.03163,"r":"CLIENT_MUTE","b":null,"h":""},{"n":"P-Diddy's playhouse","la":44.84956,"ln":-93.03163,"r":"CLIENT","b":null,"h":"NRF52_UNKNOWN"},{"n":"Meshtastic 11ef","la":44.90854,"ln":-93.03163,"r":"CLIENT","b":null,"h":"NRF52_PROMICRO_DIY"},{"n":"MeshDetect 0cf0","la":44.90854,"ln":-93.03163,"r":"CLIENT_MUTE","b":null,"h":"HELTEC_V3"},{"n":"KBRA","la":44.90854,"ln":-93.03163,"r":"CLIENT_BASE","b":null,"h":"SEEED_SOLAR_NODE"},{"n":"b17d","la":44.90854,"ln":-93.03163,"r":"CLIENT_MUTE","b":null,"h":"T_DECK"},{"n":"East Side Gateway 2","la":44.97408,"ln":-93.02508,"r":"CLIENT","b":93,"h":"NRF52_PROMICRO_DIY"},{"n":"Phalen Gateway","la":44.98719,"ln":-93.02508,"r":"CLIENT","b":95,"h":"NRF52_PROMICRO_DIY"},{"n":"WesternHazelPark","la":44.96097,"ln":-93.03163,"r":"CLIENT","b":null,"h":"T_DECK"},{"n":"Rockslide","la":44.9577,"ln":-93.03491,"r":"CLIENT","b":null,"h":"HELTEC_V4"},{"n":"South Saint Paul / Inver Grove 2.0","la":44.88888,"ln":-93.05129,"r":"ROUTER_LATE","b":101,"h":"STATION_G2"},{"n":"Meshtastic e3a2","la":45.0134,"ln":-93.03163,"r":"CLIENT","b":null,"h":"RAK4631"},{"n":"VF IND 2","la":44.97408,"ln":-93.04474,"r":"CLIENT_BASE","b":98,"h":""},{"n":"West Side Gateway 1","la":44.9151,"ln":-93.0775,"r":"CLIENT","b":62,"h":"RAK4631"},{"n":"sigh hq","la":45.03962,"ln":-93.05784,"r":"CLIENT_BASE","b":101,"h":"RAK11200"},{"n":"WSP_BB2","la":44.89544,"ln":-93.08406,"r":"CLIENT","b":null,"h":"STATION_G2"},{"n":"Overkill bc5c","la":44.90854,"ln":-93.08406,"r":"CLIENT_MUTE","b":null,"h":""},{"n":"Snowmesh 714","la":44.90854,"ln":-93.08406,"r":"CLIENT_MUTE","b":null,"h":"HELTEC_V4"},{"n":"m5CardADV f704","la":44.90854,"ln":-93.08406,"r":"CLIENT_MUTE","b":null,"h":""},{"n":"Olympic Carrier","la":44.90854,"ln":-93.08406,"r":"CLIENT","b":null,"h":"SEEED_WIO_TRACKER_L1"},{"n":"Battlestar Pegasus","la":44.90854,"ln":-93.08406,"r":"CLIENT","b":null,"h":"SEEED_WIO_TRACKER_L1"},{"n":"TDeck_710","la":44.90854,"ln":-93.08406,"r":"CLIENT_MUTE","b":null,"h":"T_DECK"},{"n":"Et tu, Mesh?","la":44.96097,"ln":-93.08406,"r":"CLIENT","b":null,"h":""},{"n":"Meshtastic 9e2e","la":44.96097,"ln":-93.08406,"r":"CLIENT","b":null,"h":"HELTEC_MESH_NODE_T114"},{"n":"daytons bluff","la":44.96097,"ln":-93.08406,"r":"CLIENT","b":101,"h":"STATION_G2"},{"n":"The Best Side","la":44.96097,"ln":-93.08406,"r":"CLIENT","b":null,"h":"SEEED_SOLAR_NODE"},{"n":"Laserbeak","la":44.96097,"ln":-93.08406,"r":"CLIENT_MUTE","b":101,"h":"RAK4631"},{"n":"High Bridge Gateway","la":44.93476,"ln":-93.09061,"r":"CLIENT","b":85,"h":"RAK4631"},{"n":"Meshtastic 8dfb","la":45.03306,"ln":-93.0775,"r":"CLIENT","b":null,"h":"RAK4631"},{"n":"Little Canada Gateway","la":45.0134,"ln":-93.10372,"r":"CLIENT","b":73,"h":"RAK4631"},{"n":"Sanctum","la":44.94787,"ln":-93.11683,"r":"CLIENT","b":101,"h":"HELTEC_V3"},{"n":"Biff Adams Gateway","la":44.96097,"ln":-93.11683,"r":"CLIENT","b":96,"h":"RAK4631"},{"n":"W7th Gateway","la":44.93476,"ln":-93.12338,"r":"CLIENT","b":83,"h":"NRF52_PROMICRO_DIY"},{"n":"green","la":44.90854,"ln":-93.13649,"r":"CLIENT","b":null,"h":"HELTEC_V4"},{"n":"Meshtastic 86b0","la":44.90854,"ln":-93.13649,"r":"CLIENT","b":null,"h":"T_DECK"}];
+
+    function showEmbeddedNodes(center, radiusMiles) {
+      const candidates = EMBEDDED_NODES.map(n => {
+        const pt = L.latLng(n.la, n.ln);
+        return { n, pt, dist: distanceMiles(center, pt) };
+      }).sort((a, b) => a.dist - b.dist);
+      const inRadius = candidates.filter(c => c.dist <= radiusMiles);
+      const toShow = inRadius.length > 0 ? inRadius : candidates.slice(0, 25);
+      toShow.forEach(({ n, pt, dist }) => {
+        const outside = dist > radiusMiles;
+        const popup = `
+          <strong>${n.n}</strong>${outside ? " <em>(outside radius)</em>" : ""}<br>
+          Role: ${n.r}<br>
+          Distance: ${dist.toFixed(1)} mi<br>
+          Battery: ${n.b != null ? n.b + "%" : "?"}<br>
+          Hardware: ${n.h || "?"}
+        `;
+        L.marker(pt, {
+          icon: L.divIcon({
+            className: "",
+            html: `<div style="background:${outside ? "#fbbf24" : "#7dffb3"};width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 8px ${outside ? "#fbbf24" : "#7dffb3"};"></div>`,
+            iconSize: [14, 14]
+          })
+        }).bindPopup(popup).addTo(meshLayer);
+      });
+      return { inRadius: inRadius.length, shown: toShow.length, source: "snapshot" };
+    }
+
+    async function loadRealMesh(center, radiusMiles) {
+      meshLayer.clearLayers();
+      const target = "https://meshtastic.liamcottle.net/api/v1/nodes";
+      const urls = [
+        target,
+        `https://corsproxy.io/?${encodeURIComponent(target)}`,
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`
+      ];
+      for (const url of urls) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const data = await res.json();
+          const nodes = data.nodes || [];
+          const candidates = [];
+          nodes.forEach(node => {
+            if (node.latitude == null || node.longitude == null) return;
+            const lat = node.latitude / 1e7;
+            const lng = node.longitude / 1e7;
+            if (isNaN(lat) || isNaN(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return;
+            const pt = L.latLng(lat, lng);
+            const dist = distanceMiles(center, pt);
+            candidates.push({ node, pt, dist });
+          });
+          if (candidates.length === 0) continue;
+          candidates.sort((a, b) => a.dist - b.dist);
+          const inRadius = candidates.filter(c => c.dist <= radiusMiles);
+          const toShow = inRadius.length > 0
+            ? inRadius
+            : candidates.filter(c => c.dist <= 150).slice(0, 25);
+          toShow.forEach(({ node, pt, dist }) => {
+            const outside = dist > radiusMiles;
+            const name = node.long_name || node.short_name || "Meshtastic node";
+            const battery = node.battery_level != null ? node.battery_level : "?";
+            const role = node.role_name || "CLIENT";
+            const popup = `
+              <strong>${name}</strong>${outside ? " <em>(outside radius)</em>" : ""}<br>
+              Role: ${role}<br>
+              Distance: ${dist.toFixed(1)} mi<br>
+              Battery: ${battery}%<br>
+              Hardware: ${node.hardware_model_name || "?"}
+            `;
+            L.marker(pt, {
+              icon: L.divIcon({
+                className: "",
+                html: `<div style="background:${outside ? "#fbbf24" : "#7dffb3"};width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 8px ${outside ? "#fbbf24" : "#7dffb3"};"></div>`,
+                iconSize: [14, 14]
+              })
+            }).bindPopup(popup).addTo(meshLayer);
+          });
+          return { inRadius: inRadius.length, shown: toShow.length, source: "live" };
+        } catch (e) {
+          console.warn("Mesh attempt failed", url, e);
+        }
+      }
+      // Live fetch blocked — use embedded real snapshot
+      return showEmbeddedNodes(center, radiusMiles);
+    }
+
+    async function populateServicePoints(center, radiusMiles) {
+      const results = document.getElementById('resultsContent');
+      results.innerHTML = '<div class="result-card">Loading live data…</div>';
+      const [towers, mesh, ham, radioTowers, weather] = await Promise.all([
+        loadRealTowers(center, radiusMiles),
+        loadRealMesh(center, radiusMiles),
+        loadHamRepeaters(center, radiusMiles),
+        loadRadioTowers(center, radiusMiles),
+        loadWeatherStations(center, radiusMiles)
+      ]);
+      const keyNote = document.getElementById('ocidKey').value.trim()
+        ? ""
+        : "<br><small>Add OpenCellID key for cell towers</small>";
+      const meshNote = mesh.inRadius === 0 && mesh.shown > 0
+        ? `<br><small>No Meshtastic inside ${radiusMiles} mi — showing ${mesh.shown} nearest (yellow)</small>`
+        : "";
+      const sourceNote = mesh.source === "snapshot"
+        ? "<br><small>Meshtastic using real snapshot</small>"
+        : "";
+      results.innerHTML = `
+        <div class="result-card">
+          <strong>${mesh.inRadius || 0}</strong> Meshtastic nodes<br>
+          <strong>${towers}</strong> cell towers${keyNote}${meshNote}${sourceNote}<br>
+          <strong>${ham}</strong> HAM repeaters<br>
+          <strong>${radioTowers}</strong> radio / comm towers<br>
+          <strong>${weather}</strong> weather stations
+        </div>
+        <div class="result-card">Click markers for details. Colors: green/yellow = Meshtastic, pink = HAM, orange = radio towers, blue = weather.</div>
+      `;
+    }
+
+    // Persist OpenCellID key (safe in sandboxed previews)
+    const keyInput = document.getElementById('ocidKey');
+    try {
+      keyInput.value = localStorage.getItem('ocidKey') || '';
+      keyInput.onchange = () => {
+        try { localStorage.setItem('ocidKey', keyInput.value.trim()); } catch (e) {}
+      };
+    } catch (e) {
+      // localStorage blocked (sandboxed preview) — continue without persistence
+    }
+
+    let centerMarker = null;
+    let radiusCircle = null;
+    let selectedPoint = null;
+
+    function updateRadius() {
+      if (!selectedPoint) return;
+      const miles = parseFloat(document.getElementById('radius').value) || 25;
+      if (radiusCircle) map.removeLayer(radiusCircle);
+      radiusCircle = L.circle(selectedPoint, {
+        radius: milesToMeters(miles),
+        color: "#a78bfa",
+        fillColor: "#7c3aed",
+        fillOpacity: 0.15,
+        weight: 2,
+        dashArray: "6 8"
+      }).addTo(map);
+      populateServicePoints(selectedPoint, miles);
+    }
+
+    map.on('click', onMapClick);
+    document.getElementById('map').addEventListener('click', (ev) => {
+      // Fallback if Leaflet click is swallowed
+      if (!selectedPoint) {
+        const pt = map.mouseEventToLatLng(ev);
+        if (pt) onMapClick({ latlng: pt });
+      }
+    });
+
+    function onMapClick(e) {
+      selectedPoint = e.latlng;
+      if (centerMarker) map.removeLayer(centerMarker);
+      centerMarker = L.circleMarker(selectedPoint, {
+        radius: 8,
+        color: "#ffd84d",
+        fillColor: "#ffd84d",
+        fillOpacity: 1,
+        weight: 3
+      }).addTo(map);
+      updateRadius();
+    }
+
+    setTimeout(() => {
+      map.invalidateSize();
+    }, 300);
+
+    document.getElementById('radius').oninput = updateRadius;
+
+    document.getElementById('showCells').onchange = (e) =>
+      e.target.checked ? cellLayer.addTo(map) : map.removeLayer(cellLayer);
+    document.getElementById('showMesh').onchange = (e) =>
+      e.target.checked ? meshLayer.addTo(map) : map.removeLayer(meshLayer);
+    document.getElementById('showHam').onchange = (e) =>
+      e.target.checked ? hamLayer.addTo(map) : map.removeLayer(hamLayer);
+    document.getElementById('showRadioTowers').onchange = (e) =>
+      e.target.checked ? radioTowerLayer.addTo(map) : map.removeLayer(radioTowerLayer);
+    document.getElementById('showWeather').onchange = (e) =>
+      e.target.checked ? weatherLayer.addTo(map) : map.removeLayer(weatherLayer);
+
+    async function fetchWeather(lat, lng) {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&hourly=cloud_cover,shortwave_radiation&forecast_days=1&timezone=auto`;
+      const res = await fetch(url);
+      const data = await res.json();
+      const clouds = data.hourly.cloud_cover || [];
+      const rad = data.hourly.shortwave_radiation || [];
+      const avgCloud = clouds.length ? clouds.reduce((a, b) => a + b, 0) / clouds.length : 40;
+      const peakRad = rad.length ? Math.max(...rad) : 600;
+      const avgRad = rad.length ? rad.reduce((a, b) => a + b, 0) / rad.length : 250;
+      return { avgCloud, peakRad, avgRad };
+    }
+
+    document.getElementById('calcBtn').onclick = async () => {
+      const results = document.getElementById('resultsContent');
+      if (!selectedPoint) {
+        results.innerHTML = '<div class="result-card">Click a point on the map first.</div>';
+        return;
+      }
+      results.innerHTML = '<div class="result-card">Checking weather & solar…</div>';
+
+      const solarWatts = parseFloat(document.getElementById('solarWatts').value) || 0;
+      const drawWh = parseFloat(document.getElementById('drawWh').value) || 400;
+      const bankWh = parseFloat(document.getElementById('bankWh').value) || 0;
+      const miles = parseFloat(document.getElementById('radius').value) || 25;
+
+      let weather = { avgCloud: 40, peakRad: 600, avgRad: 250 };
+      try {
+        weather = await fetchWeather(selectedPoint.lat, selectedPoint.lng);
+      } catch (e) {}
+
+      // Daily solar estimate with weather factor
+      const cloudFactor = Math.max(0.25, 1 - weather.avgCloud / 130);
+      const dailySolarWh = solarWatts * (weather.avgRad / 1000) * 5.2 * cloudFactor * 0.78;
+      const net = dailySolarWh - drawWh;
+      const isNetZero = net >= 0;
+      const surplus = Math.max(0, net);
+      const deficit = Math.max(0, -net);
+
+      // How long bank lasts if deficit, or unlimited if net-zero
+      let bankDays = 0;
+      let status = "";
+      if (isNetZero) {
+        status = "100% net-zero (or better)";
+        bankDays = Infinity;
+      } else if (bankWh > 0 && deficit > 0) {
+        bankDays = bankWh / deficit;
+        status = `Bank covers ~${bankDays.toFixed(1)} days before recharge needed`;
+      } else {
+        status = "Deficit — add solar or reduce draw";
+      }
+
+      results.innerHTML = `
+        <div class="result-card">Radius: <strong>${miles} mi</strong><br>Point: ${selectedPoint.lat.toFixed(4)}, ${selectedPoint.lng.toFixed(4)}</div>
+        <div class="result-card">Solar today: <strong>${dailySolarWh.toFixed(0)} Wh</strong><br>Clouds ~${weather.avgCloud.toFixed(0)}% · Avg rad ${weather.avgRad.toFixed(0)} W/m²</div>
+        <div class="result-card">Daily draw: <strong>${drawWh} Wh</strong><br>Net: <strong>${net >= 0 ? '+' : ''}${net.toFixed(0)} Wh</strong></div>
+        <div class="result-card" style="border-left-color:${isNetZero ? '#7dffb3' : '#ffd84d'};">
+          <strong>${isNetZero ? 'Net-zero achieved' : 'Not yet net-zero'}</strong><br>
+          ${status}
+        </div>
+      `;
+    };
+  </script>
+</body>
+</html>
