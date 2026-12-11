@@ -194,6 +194,7 @@
       <section class="showcase" aria-label="Jeep Things" style="margin-top: 28px;">
         <div class="showcase-head">
           <span class="eyebrow">Jeep Things</span>
+          <span class="counter" id="jeep-counter">01 / 03</span>
         </div>
         <div style="position: relative; background: #050a12;">
           <div id="jeep-preview" style="aspect-ratio: 16/9; overflow: hidden; position: relative;">
@@ -205,8 +206,16 @@
             </div>
           </div>
         </div>
-        <div class="project-actions" style="padding: 14px 16px; background: #070d16; border-top: 1px solid rgb(99 199 226 / 28%); justify-content: flex-end;">
-          <a class="primary" href="wagoneer-tech.html">Open Jeep Things</a>
+        <div class="project-nav">
+          <div class="nav-left">
+            <button class="control-button" id="jeep-prev" type="button" aria-label="Previous Jeep project">← Prev</button>
+          </div>
+          <div class="project-actions" style="margin: 0;">
+            <a class="primary" href="wagoneer-tech.html">Open Jeep Things</a>
+          </div>
+          <div class="nav-right">
+            <button class="control-button" id="jeep-next" type="button" aria-label="Next Jeep project">Next →</button>
+          </div>
         </div>
       </section>
 
@@ -442,7 +451,7 @@
         autoPlaying = true;
         autoplay.textContent = "Pause";
         autoplay.setAttribute("aria-pressed", "true");
-        timer = window.setInterval(() => showProject((index + 1) % slides.length), 9000);
+        timer = window.setInterval(() => showProject((index + 1) % slides.length), 15000);
       }
 
       previous.addEventListener("click", () => { stopAutoplay(); showProject(index - 1); });
@@ -452,6 +461,7 @@
       document.addEventListener("visibilitychange", () => { if (document.hidden && autoPlaying) stopAutoplay(); });
       reduceMotion.addEventListener?.("change", () => { if (reduceMotion.matches && autoPlaying) stopAutoplay(); });
       showProject(0);
+      startAutoplay();
     })();
   </script>
 
@@ -523,9 +533,13 @@
       const mainImg = document.getElementById("jeep-main-photo");
       const slideText = document.getElementById("jeep-project-text");
       const slideContent = document.getElementById("jeep-slide-content");
+      const jeepPrev = document.getElementById("jeep-prev");
+      const jeepNext = document.getElementById("jeep-next");
+      const jeepCounter = document.getElementById("jeep-counter");
       let projectIndex = 0;
       let photoTimer;
       let projectTimer;
+      let autoRunning = true;
 
       function shuffle(arr) {
         const a = [...arr];
@@ -561,7 +575,13 @@
         }, 300);
       }
 
-      function runProject() {
+      function updateCounter() {
+        const n = String(projectIndex + 1).padStart(2, "0");
+        const total = String(projects.length).padStart(2, "0");
+        if (jeepCounter) jeepCounter.textContent = `${n} / ${total}`;
+      }
+
+      function runProject(manual = false) {
         clearTimeout(photoTimer);
         clearTimeout(projectTimer);
 
@@ -570,18 +590,33 @@
 
         setDescription(project);
         showPhoto(twoPhotos[0]);
+        updateCounter();
 
         // Switch to second photo after 5s
         photoTimer = setTimeout(() => {
           showPhoto(twoPhotos[1]);
         }, 5000);
 
-        // Move to next project after 10s
-        projectTimer = setTimeout(() => {
-          projectIndex = (projectIndex + 1) % projects.length;
-          runProject();
-        }, 10000);
+        // Auto-advance every 10s unless manually controlled
+        if (autoRunning) {
+          projectTimer = setTimeout(() => {
+            projectIndex = (projectIndex + 1) % projects.length;
+            runProject();
+          }, 10000);
+        }
       }
+
+      function go(delta) {
+        autoRunning = false;
+        clearTimeout(projectTimer);
+        projectIndex = (projectIndex + delta + projects.length) % projects.length;
+        runProject(true);
+        // Resume auto after a short pause
+        setTimeout(() => { autoRunning = true; runProject(); }, 12000);
+      }
+
+      if (jeepPrev) jeepPrev.addEventListener("click", () => go(-1));
+      if (jeepNext) jeepNext.addEventListener("click", () => go(1));
 
       // Start
       runProject();
@@ -589,3 +624,7 @@
   </script>
 </body>
 </html>
+
+
+
+
