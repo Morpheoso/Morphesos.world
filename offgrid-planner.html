@@ -72,6 +72,14 @@
       border: 1px solid rgb(99 199 226 / 40%);
       box-shadow: 0 20px 60px rgb(0 0 0 / 50%);
       cursor: crosshair;
+      background: transparent;
+    }
+    #map .leaflet-tile-pane {
+      opacity: 0.82;
+      filter: invert(1) hue-rotate(180deg) saturate(0.7) brightness(0.85) contrast(1.1);
+    }
+    #map .leaflet-overlay-pane {
+      opacity: 1;
     }
     .results {
       position: absolute;
@@ -214,9 +222,9 @@
     const map = L.map('map', { zoomControl: false }).setView([44.81, -91.5], 9);
     L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-    L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
-      attribution: 'Map data: &copy; OpenStreetMap, SRTM | Style: &copy; OpenTopoMap',
-      maxZoom: 17
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19
     }).addTo(map);
 
     const cellLayer = L.layerGroup().addTo(map);
