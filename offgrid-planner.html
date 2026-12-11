@@ -18,12 +18,12 @@
       --warm-glow: rgb(255 160 80 / 18%);
     }
     * { box-sizing: border-box; }
-    html, body { margin: 0; min-height: 100vh; height: 100%; }
+    html, body { margin: 0; min-height: 100vh; }
     body {
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       color: #f4fbfc;
       background: #050609;
-      overflow: hidden;
+      overflow-x: hidden;
     }
     .bg-layer { position: fixed; inset: 0; z-index: -2; }
     .bg-layer img {
@@ -34,21 +34,37 @@
     .bg-overlay {
       position: fixed; inset: 0; z-index: -1;
       background:
-        linear-gradient(180deg, rgb(5 6 9 / 25%) 0%, rgb(5 6 9 / 45%) 50%, rgb(5 6 9 / 60%) 100%),
+        linear-gradient(180deg, rgb(5 6 9 / 28%) 0%, rgb(5 6 9 / 48%) 45%, rgb(5 6 9 / 62%) 100%),
         radial-gradient(ellipse at 30% 40%, var(--warm-glow), transparent 55%);
     }
-    .topbar {
-      position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+    .page {
+      width: min(1100px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 24px 0 80px;
+      position: relative;
+      z-index: 1;
+    }
+    .hero-spacer { height: 32vh; }
+    .bottom-spacer { height: 40vh; }
+    @media (max-width: 768px) {
+      .hero-spacer { height: 22vh; }
+      .bottom-spacer { height: 50vh; }
+    }
+    .topline {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 14px 20px;
-      background: linear-gradient(180deg, rgb(5 6 9 / 75%), transparent);
-      backdrop-filter: blur(6px);
+      gap: 16px; margin-bottom: 18px;
     }
     .brand {
+      display: flex; align-items: center; gap: 10px;
       color: var(--gold);
       font: 700 12px ui-monospace, SFMono-Regular, Consolas, monospace;
       letter-spacing: .16em;
       text-transform: uppercase;
+    }
+    .brand-mark {
+      width: 36px; height: 36px;
+      display: block;
+      object-fit: contain;
     }
     .back-link {
       padding: 8px 16px;
@@ -60,47 +76,67 @@
       font-size: 13px;
     }
     .back-link:hover { background: rgb(20 30 40 / 80%); }
+    .intro {
+      background: var(--panel);
+      border: 1px solid rgb(255 180 70 / 18%);
+      border-radius: 16px;
+      padding: 22px 24px 18px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 20px 50px rgb(0 0 0 / 40%);
+      margin-bottom: 20px;
+    }
+    .intro h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--gold);
+    }
+    .intro p {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.55;
+      color: #d6e4ea;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+    }
     #map {
-      position: absolute;
-      top: 70px;
-      left: 320px;
-      right: 16px;
-      bottom: 16px;
-      z-index: 10;
+      height: 68vh;
+      min-height: 480px;
       border-radius: 16px;
       overflow: hidden;
       border: 1px solid rgb(99 199 226 / 40%);
-      box-shadow: 0 20px 60px rgb(0 0 0 / 50%);
+      box-shadow: 0 20px 60px rgb(0 0 0 / 45%);
       cursor: crosshair;
-      background: transparent;
+      background: #0a1018;
     }
     #map .leaflet-tile-pane {
-      opacity: 0.82;
-      filter: invert(1) hue-rotate(180deg) saturate(0.7) brightness(0.85) contrast(1.1);
-    }
-    #map .leaflet-overlay-pane {
-      opacity: 1;
+      filter: invert(1) hue-rotate(180deg) saturate(0.75) brightness(0.9) contrast(1.08);
     }
     .results {
       position: absolute;
       top: 12px;
       right: 12px;
-      width: 280px;
+      width: 260px;
       max-height: calc(100% - 24px);
-      z-index: 20;
-      background: rgb(7 14 23 / 72%);
+      z-index: 500;
+      background: rgb(7 14 23 / 78%);
     }
     .panel {
-      position: absolute; z-index: 800;
       background: var(--panel);
       backdrop-filter: blur(14px);
       border: 1px solid var(--line);
       border-radius: 14px;
-      box-shadow: 0 20px 60px rgb(0 0 0 / 45%);
+      box-shadow: 0 20px 60px rgb(0 0 0 / 40%);
       padding: 16px;
       color: #e8f0f4;
-      max-height: calc(100vh - 100px);
-      overflow-y: auto;
     }
     .panel h2 {
       margin: 0 0 12px;
@@ -109,8 +145,7 @@
       letter-spacing: .04em;
       color: var(--gold);
     }
-    .controls { top: 72px; left: 16px; width: 300px; }
-    .results { top: 72px; right: 16px; width: 300px; }
+    .controls { position: sticky; top: 16px; }
     label {
       display: block;
       margin: 10px 0 4px;
@@ -155,20 +190,8 @@
       font-size: 13px; margin: 0; cursor: pointer;
     }
     @media (max-width: 900px) {
-      #map {
-        top: 70px;
-        left: 10px;
-        right: 10px;
-        bottom: 48vh;
-        border-radius: 12px;
-      }
-      .results {
-        top: 8px;
-        right: 8px;
-        width: 220px;
-        max-height: 40%;
-      }
-      .controls { top: auto; bottom: 10px; left: 10px; right: 10px; width: auto; max-height: 46vh; }
+      #map { height: 55vh; min-height: 380px; }
+      .results { width: 200px; }
     }
   </style>
 </head>
@@ -178,44 +201,69 @@
   </div>
   <div class="bg-overlay"></div>
 
-  <header class="topbar">
-    <div class="brand">Service Radius</div>
-    <a class="back-link" href="index.html">← Home</a>
-  </header>
+  <div class="page">
+    <div class="hero-spacer"></div>
 
-  <div id="map">
-    <aside class="panel results">
-      <h2>At This Spot</h2>
-      <div id="resultsContent">
-        <div class="result-card">Click a point on the map.</div>
+    <div class="topline">
+      <div class="brand">
+        <img class="brand-mark" src="m-logo.png" alt="M">
+        Service Radius
       </div>
-    </aside>
-  </div>
-
-  <aside class="panel controls">
-    <h2>Service & Power</h2>
-    <label>Search radius (miles)</label>
-    <input type="number" id="radius" value="25" min="1" max="100" step="1">
-    <label>OpenCellID API key (optional, for real towers)</label>
-    <input type="password" id="ocidKey" placeholder="Get free key at opencellid.org" value="">
-    <label>Solar array (watts)</label>
-    <input type="number" id="solarWatts" value="200" min="0" step="50">
-    <label>Daily power draw (Wh)</label>
-    <input type="number" id="drawWh" value="400" min="50" step="50">
-    <label>Power bank capacity (Wh)</label>
-    <input type="number" id="bankWh" value="1000" min="0" step="100">
-
-    <div class="layer-toggles">
-      <label><input type="checkbox" id="showCells" checked> Cell towers</label>
-      <label><input type="checkbox" id="showMesh" checked> Meshtastic nodes</label>
-      <label><input type="checkbox" id="showHam" checked> HAM repeaters</label>
-      <label><input type="checkbox" id="showRadioTowers" checked> Radio / comm towers</label>
-      <label><input type="checkbox" id="showWeather" checked> Weather stations</label>
+      <a class="back-link" href="index.html">← Home</a>
     </div>
 
-    <button class="action" id="calcBtn">Analyze Point</button>
-    <p style="font-size:12px; color:var(--muted); margin-top:10px;">Click once on the map to set your location and draw the service radius.</p>
-  </aside>
+    <section class="intro">
+      <h1>Will you be connected?</h1>
+      <p>
+        A personal off-grid planning tool that shows what’s reachable from any point on the map.
+        Click once to set a location and radius. The page then pulls live or near-live data from several free public APIs —
+        OpenCellID for cell towers, the public Meshtastic node map, a free HAM repeater directory, OpenStreetMap for radio/communication towers,
+        and NOAA/NWS for nearby weather stations — and overlays them with real-time solar and power estimates from Open-Meteo.
+        Built as a single-page client-side app with Leaflet, demonstrating clean integration of multiple external services,
+        graceful fallbacks when APIs are unavailable, and a practical interface for planning connectivity and energy on remote trips.
+      </p>
+    </section>
+
+    <div style="height: 36px;"></div>
+
+    <div class="layout">
+      <aside class="panel controls">
+        <h2>Service & Power</h2>
+        <label>Search radius (miles)</label>
+        <input type="number" id="radius" value="25" min="1" max="100" step="1">
+        <label>OpenCellID API key (optional, for real towers)</label>
+        <input type="password" id="ocidKey" placeholder="Get free key at opencellid.org" value="">
+        <label>Solar array (watts)</label>
+        <input type="number" id="solarWatts" value="200" min="0" step="50">
+        <label>Daily power draw (Wh)</label>
+        <input type="number" id="drawWh" value="400" min="50" step="50">
+        <label>Power bank capacity (Wh)</label>
+        <input type="number" id="bankWh" value="1000" min="0" step="100">
+
+        <div class="layer-toggles">
+          <label><input type="checkbox" id="showCells" checked> Cell towers</label>
+          <label><input type="checkbox" id="showMesh" checked> Meshtastic nodes</label>
+          <label><input type="checkbox" id="showHam" checked> HAM repeaters</label>
+          <label><input type="checkbox" id="showRadioTowers" checked> Radio / comm towers</label>
+          <label><input type="checkbox" id="showWeather" checked> Weather stations</label>
+        </div>
+
+        <button class="action" id="calcBtn">Analyze Point</button>
+        <p style="font-size:12px; color:var(--muted); margin-top:10px;">Click once on the map to set your location and draw the service radius.</p>
+      </aside>
+
+      <div id="map">
+        <aside class="panel results">
+          <h2>At This Spot</h2>
+          <div id="resultsContent">
+            <div class="result-card">Click a point on the map.</div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <div class="bottom-spacer"></div>
+  </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
