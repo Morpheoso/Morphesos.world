@@ -131,8 +131,8 @@
   <canvas id="pipe-saver" aria-hidden="true"></canvas>
   <div class="fun-overlay">
     <main class="page">
-      <div class="topline"><div class="brand"><span class="brand-mark" aria-hidden="true">◉</span><span>MORPHEOSO</span></div></div>
-      <header><h1>Take a look around</h1><p class="intro">Welcome to my test website. Here I test ideas and have fun writing code.</p></header>
+      <div class="topline"><div class="brand"><span class="brand-mark" aria-hidden="true">◉</span><span>MORPHEOSO · PROJECTS</span></div></div>
+      <header><h1>Webpage Fun</h1><p class="intro">Take a look around my JavaScript projects. Use the arrows or dots to browse, then open any project to try it yourself. Pipes keep animating in the background.</p></header>
 
       <section class="showcase" aria-label="Project slideshow">
         <div class="showcase-head"><span class="eyebrow" id="slide-category">Live Satellite Tracker</span><span class="counter" id="slide-counter">01 / 04</span></div>
@@ -192,6 +192,26 @@
           <div class="nav-right"><button class="control-button" id="next" type="button" aria-label="Next project">Next →</button></div>
         </div>
       </section>
+
+      <section class="showcase" aria-label="Jeep Things" style="margin-top: 28px;">
+        <div class="showcase-head">
+          <span class="eyebrow">Jeep Things</span>
+        </div>
+        <div style="position: relative; background: #050a12;">
+          <div id="jeep-preview" style="aspect-ratio: 16/9; overflow: hidden; position: relative;">
+            <img id="jeep-main-photo" src="photos/tech/dash/IMG_1109.jpg" alt="Jeep project photo" style="width:100%; height:100%; object-fit:cover; display:block; transition: opacity 0.4s ease;">
+          </div>
+          <div id="jeep-slide-bar" style="position: absolute; bottom: 0; left: 0; right: 0; background: rgb(7 14 23 / 92%); border-top: 1px solid rgb(99 199 226 / 28%); padding: 12px 18px 14px; overflow: hidden;">
+            <div id="jeep-slide-content" style="display: block; transition: transform 0.8s ease;">
+              <div id="jeep-project-text" style="color: #f4fbfc; font-size: 15px;"></div>
+            </div>
+          </div>
+          <div class="project-actions" style="padding: 12px 16px; background: #070d16; border-top: 1px solid rgb(99 199 226 / 28%);">
+            <a class="primary" href="wagoneer-tech.html">Open Jeep Things</a>
+          </div>
+        </div>
+      </section>
+
       <p class="caption">PROJECT PREVIEWS ARE LIVE · OPEN A PROJECT TO USE IT FULL SIZE</p>
     </main>
   </div>
@@ -471,5 +491,116 @@
     })();
   </script>
 
+  <script>
+    (() => {
+      const projects = [
+        {
+          name: "Dashboard Rewire",
+          bullets: [
+            "Original 1969 wiring that has seen some things",
+            "More patches than a thrift-store jacket",
+            "Insulation so brittle it files its own complaints"
+          ],
+          photos: [
+            "photos/tech/dash/IMG_1109.jpg",
+            "photos/tech/dash/IMG_1104.jpg",
+            "photos/tech/dash/IMG_1105.jpg",
+            "photos/tech/dash/IMG_0713.jpg",
+            "photos/tech/dash/IMG_0765.jpg",
+            "photos/tech/dash/IMG_6341.jpg",
+            "photos/tech/dash/IMG_6342.jpg",
+            "photos/tech/dash/IMG_6345.jpg"
+          ]
+        },
+        {
+          name: "Refurbish Dashboard",
+          bullets: [
+            "Someone attacked it with a hand roller and white paint",
+            "More extra holes than a Swiss cheese factory",
+            "Welded the mystery gauges and mounts back into solid metal"
+          ],
+          photos: [
+            "photos/tech/dash-refurb/IMG_1471.jpg",
+            "photos/tech/dash-refurb/IMG_1472.jpg",
+            "photos/tech/dash-refurb/IMG_1473.jpg",
+            "photos/tech/dash-refurb/IMG_1538.jpg",
+            "photos/tech/dash-refurb/IMG_6328.jpg",
+            "photos/tech/dash-refurb/IMG_6331.jpg",
+            "photos/tech/dash-refurb/IMG_6339.jpg",
+            "photos/tech/dash-refurb/IMG_6340.jpg",
+            "photos/tech/dash-refurb/IMG_0317.jpg",
+            "photos/tech/dash-refurb/IMG_0318.jpg",
+            "photos/tech/dash-refurb/IMG_0320.jpg"
+          ]
+        }
+      ];
+
+      const mainImg = document.getElementById("jeep-main-photo");
+      const slideText = document.getElementById("jeep-project-text");
+      const slideContent = document.getElementById("jeep-slide-content");
+      let projectIndex = 0;
+      let photoTimer;
+      let projectTimer;
+
+      function shuffle(arr) {
+        const a = [...arr];
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      function showPhoto(src) {
+        mainImg.style.opacity = 0;
+        setTimeout(() => {
+          mainImg.src = src;
+          mainImg.style.opacity = 1;
+        }, 200);
+      }
+
+      function setDescription(project) {
+        slideContent.style.transform = "translateX(100%)";
+        setTimeout(() => {
+          slideText.innerHTML = `
+            <div style="font-weight:700; color:#ffd84d; margin-bottom:6px;">${project.name}</div>
+            <ul style="margin:0; padding-left:18px; color:#e8f0f4; font-size:14px; line-height:1.4;">
+              ${project.bullets.map(b => `<li>${b}</li>`).join("")}
+            </ul>
+          `;
+          slideContent.style.transition = "none";
+          slideContent.style.transform = "translateX(-100%)";
+          void slideContent.offsetWidth;
+          slideContent.style.transition = "transform 0.8s ease";
+          slideContent.style.transform = "translateX(0)";
+        }, 300);
+      }
+
+      function runProject() {
+        clearTimeout(photoTimer);
+        clearTimeout(projectTimer);
+
+        const project = projects[projectIndex];
+        const twoPhotos = shuffle(project.photos).slice(0, 2);
+
+        setDescription(project);
+        showPhoto(twoPhotos[0]);
+
+        // Switch to second photo after 5s
+        photoTimer = setTimeout(() => {
+          showPhoto(twoPhotos[1]);
+        }, 5000);
+
+        // Move to next project after 10s
+        projectTimer = setTimeout(() => {
+          projectIndex = (projectIndex + 1) % projects.length;
+          runProject();
+        }, 10000);
+      }
+
+      // Start
+      runProject();
+    })();
+  </script>
 </body>
 </html>
