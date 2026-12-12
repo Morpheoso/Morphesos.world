@@ -280,19 +280,14 @@
       border-bottom: 1px solid rgb(99 199 226 / 20%);
       font-size: 12.5px; color: var(--muted);
     }
-    .code-head a, .code-foot a { color: var(--cyan); text-decoration: none; }
-    .code-head a:hover, .code-foot a:hover { text-decoration: underline; }
+    .code-head a { color: var(--cyan); text-decoration: none; }
+    .code-head a:hover { text-decoration: underline; }
     .code-preview pre {
       margin: 0; padding: 12px 14px;
       font: 12.5px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
       color: #d6e4ec;
       overflow-x: auto;
       white-space: pre;
-    }
-    .code-foot {
-      padding: 8px 12px;
-      border-top: 1px solid rgb(99 199 226 / 18%);
-      font-size: 13px; color: #c9d6de;
     }
 
     /* Comments */
@@ -369,7 +364,7 @@
         </div>
       </div>
       <div class="gallery-main">
-        <img id="main-window" src="photos/tech/window/window.gif" alt="Rear window motor in motion">
+        <img id="main-window" src="photos/tech/window/window.gif?v=2" alt="Rear window motor in motion">
       </div>
       <div class="gallery-thumbs" id="thumbs-window"></div>
       <div class="actions">
@@ -415,7 +410,6 @@ limit_sw = Pin(23, Pin.IN, Pin.PULL_UP)
 # web_dir: 0 = stop, 1 = up, -1 = down
 # ESP32 hosts its own AP: ESP32_Motor
 # open http://192.168.4.1 for press-and-hold control</code></pre>
-        <div class="code-foot">Check out my code → <a href="https://github.com/Morpheoso/MCP/blob/main/CODE/Window_CTRL.py" target="_blank" rel="noopener">full file on GitHub</a></div>
       </div>
       <div class="comments-wrap">
         <div class="comment-list"></div>
@@ -577,9 +571,9 @@ limit_sw = Pin(23, Pin.IN, Pin.PULL_UP)
 
     // Galleries — 10 photos max each
     makeGallery("main-window", "thumbs-window", [
-      { src: "photos/tech/window/window.gif", alt: "Window motor running" },
-      { src: "photos/tech/window/wiring.jpg", alt: "High current controller wiring" },
-      { src: "photos/tech/window/power.jpg", alt: "Power supply test" }
+      { src: "photos/tech/window/window.gif?v=2", alt: "Window motor running" },
+      { src: "photos/tech/window/wiring.jpg?v=2", alt: "High current controller wiring" },
+      { src: "photos/tech/window/power.jpg?v=2", alt: "Power supply test" }
     ]);
 
     makeGallery("main-rewire", "thumbs-rewire", [
