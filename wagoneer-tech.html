@@ -185,9 +185,10 @@
       pointer-events: none;
       z-index: 2;
     }
-    .post:nth-of-type(1)::before { animation: led-snake 14s linear infinite; }
-    .post:nth-of-type(2)::before { animation: led-snake 22s linear infinite reverse; }
-    .post:nth-of-type(3)::before { animation: led-snake 16s linear infinite; animation-delay: -6s; }
+    .post:nth-of-type(1)::before { animation: led-snake 12s linear infinite; }
+    .post:nth-of-type(2)::before { animation: led-snake 16s linear infinite reverse; }
+    .post:nth-of-type(3)::before { animation: led-snake 20s linear infinite; }
+    .post:nth-of-type(4)::before { animation: led-snake 14s linear infinite reverse; animation-delay: -4s; }
 
     @property --led-a {
       syntax: "<angle>";
@@ -265,6 +266,35 @@
     }
     .caption strong { font-weight: 700; }
 
+    .code-preview {
+      margin: 4px 14px 14px;
+      border: 1px solid rgb(99 199 226 / 28%);
+      border-radius: 10px;
+      overflow: hidden;
+      background: rgb(5 10 18 / 75%);
+    }
+    .code-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 12px;
+      background: rgb(7 13 22 / 70%);
+      border-bottom: 1px solid rgb(99 199 226 / 20%);
+      font-size: 12.5px; color: var(--muted);
+    }
+    .code-head a, .code-foot a { color: var(--cyan); text-decoration: none; }
+    .code-head a:hover, .code-foot a:hover { text-decoration: underline; }
+    .code-preview pre {
+      margin: 0; padding: 12px 14px;
+      font: 12.5px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+      color: #d6e4ec;
+      overflow-x: auto;
+      white-space: pre;
+    }
+    .code-foot {
+      padding: 8px 12px;
+      border-top: 1px solid rgb(99 199 226 / 18%);
+      font-size: 13px; color: #c9d6de;
+    }
+
     /* Comments */
     .comments-wrap { padding: 0 14px 14px; }
     .comment-list { margin: 0 0 10px; }
@@ -321,13 +351,80 @@
         </div>
       </div>
       <div class="stats">
-        <div class="stat"><span class="stat-num">3</span><span class="stat-label">posts</span></div>
+        <div class="stat"><span class="stat-num">4</span><span class="stat-label">posts</span></div>
         <div class="stat"><span class="stat-num">1.2k</span><span class="stat-label">followers</span></div>
         <div class="stat"><span class="stat-num">47</span><span class="stat-label">following</span></div>
       </div>
     </div>
 
     <div class="hero-spacer"></div>
+
+    <!-- Post 0: Window Motor Control -->
+    <article class="post" data-post="window">
+      <div class="post-head">
+        <img class="post-avatar" src="photos/m-logo.png" alt="">
+        <div class="post-meta">
+          <div class="post-user">Morpheoso <span class="verified" style="width:14px;height:14px;font-size:9px">✓</span></div>
+          <div class="post-time">now</div>
+        </div>
+      </div>
+      <div class="gallery-main">
+        <img id="main-window" src="photos/tech/window/window.gif" alt="Rear window motor in motion">
+      </div>
+      <div class="gallery-thumbs" id="thumbs-window"></div>
+      <div class="actions">
+        <button class="action-btn like-btn" aria-label="Like">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        </button>
+        <button class="action-btn" aria-label="Comment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>
+        <button class="action-btn" aria-label="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
+      </div>
+      <div class="likes"><span class="like-count">12</span> likes</div>
+      <div class="caption">
+        <strong>Morpheoso</strong> High-current window motor control — 12V reversible DC motor, ESP32/Pi controlled, simple proof of concept.<br><br>
+        The rear tailgate window has to be open before the tailgate can open, and there’s no outside handle. This lets me run the window remotely with one-touch up/down, while keeping a hardwired dash DPDT switch as a backup.
+      </div>
+      <div class="code-preview">
+        <div class="code-head">
+          <span>Window_CTRL.py</span>
+          <a href="https://github.com/Morpheoso/MCP/blob/main/CODE/Window_CTRL.py" target="_blank" rel="noopener">View on GitHub</a>
+        </div>
+        <pre><code>"""
+HIGH CURRENT WINDOW MOTOR CONTROL - 12V reversible DC motor
+#ESP32 Dev Kit V1
+#BTS7960B 43A H-bridge motor driver module
+
+  UP button ───────► GPIO 21
+  DOWN button ─────► GPIO 22
+  Limit switch ────► GPIO 23
+  Motor driver ◄───  GPIO 16, 17, 18, 19
+"""
+
+from machine import Pin, PWM
+import network, socket, time
+
+rpwm = PWM(Pin(16))   # up direction
+lpwm = PWM(Pin(17))   # down direction
+r_en = Pin(18, Pin.OUT)
+l_en = Pin(19, Pin.OUT)
+
+btn_up   = Pin(21, Pin.IN, Pin.PULL_UP)
+btn_down = Pin(22, Pin.IN, Pin.PULL_UP)
+limit_sw = Pin(23, Pin.IN, Pin.PULL_UP)
+
+# web_dir: 0 = stop, 1 = up, -1 = down
+# ESP32 hosts its own AP: ESP32_Motor
+# open http://192.168.4.1 for press-and-hold control</code></pre>
+        <div class="code-foot">Check out my code → <a href="https://github.com/Morpheoso/MCP/blob/main/CODE/Window_CTRL.py" target="_blank" rel="noopener">full file on GitHub</a></div>
+      </div>
+      <div class="comments-wrap">
+        <div class="comment-list"></div>
+        <form class="comment-form">
+          <input type="text" placeholder="Add a comment…" maxlength="200">
+          <button type="submit">Post</button>
+        </form>
+      </div>
+    </article>
 
     <!-- Post 1: Firewall Rewire -->
     <article class="post" data-post="rewire">
@@ -479,6 +576,12 @@
     }
 
     // Galleries — 10 photos max each
+    makeGallery("main-window", "thumbs-window", [
+      { src: "photos/tech/window/window.gif", alt: "Window motor running" },
+      { src: "photos/tech/window/wiring.jpg", alt: "High current controller wiring" },
+      { src: "photos/tech/window/power.jpg", alt: "Power supply test" }
+    ]);
+
     makeGallery("main-rewire", "thumbs-rewire", [
       { src: "photos/tech/dash/1.jpg", alt: "Wiring detail" },
       { src: "photos/tech/dash/2.jpg", alt: "Under-dash harness" },
